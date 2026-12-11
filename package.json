@@ -1,0 +1,14 @@
+{
+  "name": "ashen-court",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "engines": { "node": ">=20.19.0" },
+  "dependencies": { "phaser": "3.90.0" },
+  "devDependencies": { "typescript": "~5.9.3", "vite": "^7.3.1" }
+}

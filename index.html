@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101012">
+  <link rel="icon" href="%BASE_URL%art/icon-3.webp" type="image/webp">
+  <title>Ashen Court — Training Arena</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="wordmark" href="./" aria-label="Ashen Court home">
+        <span class="crest" aria-hidden="true">✦</span>
+        <span>Ashen Court</span>
+      </a>
+      <div class="top-actions">
+        <button id="sound" type="button" aria-pressed="false">Sound off</button>
+        <button id="reset" type="button">Reset session <span aria-hidden="true">↺</span></button>
+      </div>
+    </header>
+
+    <section aria-labelledby="arena-title">
+      <div class="arena-heading">
+        <div>
+          <h1 id="arena-title">Training Arena</h1>
+          <p>Practice your greatsword skills on the training dummy.</p>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div id="game" aria-label="Warrior and training dummy on the arena floor"></div>
+        <div class="hud">
+          <div class="unit player">
+            <div class="unit-heading"><span>Whitebrand</span><span class="unit-detail">Warrior</span></div>
+            <div class="track"><div class="fill player-fill"></div></div>
+          </div>
+          <button class="unit target" id="target" type="button" aria-pressed="true" aria-label="Select training dummy">
+            <span class="unit-heading"><span>Training Dummy</span><span id="hp">600 / 600</span></span>
+            <span class="track"><span class="fill target-fill" id="health"></span></span>
+          </button>
+        </div>
+        <p class="combat-status" id="status" role="status">Loading arena…</p>
+      </div>
+
+      <div class="combat-panel">
+        <div class="abilities">
+          <h2>Greatsword Skills</h2>
+          <div class="skillbar" id="skills"></div>
+        </div>
+        <div class="session">
+          <h2>Session</h2>
+          <dl>
+            <div><dt>Total damage</dt><dd id="damage">0</dd></div>
+            <div><dt>Defeated</dt><dd id="defeated">0</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <footer class="controls">
+        <span><kbd>A</kbd> <kbd>D</kbd> Move <span class="alternate">or click the floor</span></span>
+        <span><kbd>T</kbd> Target <span class="alternate">or click the dummy</span></span>
+        <span><kbd>1</kbd>–<kbd>4</kbd> Use skill</span>
+      </footer>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
