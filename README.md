@@ -29,10 +29,10 @@ The dummy starts targeted. Move in until your attack is in range. Pommel Strike 
 
 | Key | Skill | Base damage | Cooldown | Effect |
 | --- | --- | ---: | ---: | --- |
-| 1 | Quick Slash | 55 | 0.95s | Fast greatsword cut |
-| 2 | Guard Break | 85 | 4.5s | Follow-up hits deal 35% more damage for 4s |
-| 3 | Pommel Strike | 65 | 5.5s | Stuns the dummy for 2s |
-| 4 | Cleave | 155 | 7.5s | Heavy slash with the longest reach |
+| 1 | Quick Slash | 55 | 0.95s | Fast rising cut with a cyan trail |
+| 2 | Guard Break | 85 | 4.5s | A thrust that shatters guard in violet. Follow-up hits deal 35% more damage for 4s |
+| 3 | Pommel Strike | 65 | 5.5s | A golden hilt strike that stuns for 2s |
+| 4 | Cleave | 155 | 7.5s | A heavy overhead chop with red-orange sparks and the longest reach |
 
 The dummy has 600 HP and respawns after about 2 seconds. Total damage and defeats accumulate until you reset the session or reload the page.
 
@@ -49,6 +49,7 @@ Serve the contents of `dist/` with any static web host. Vite uses relative asset
 
 - `src/main.ts` contains the Phaser scene, targeting, movement, combat timing, and HUD integration.
 - `src/skills.ts` contains skill values and descriptions.
-- `src/sprites.ts` contains animation frame anchors and scales. The scene sequences frames during movement, windup, strike, and recovery.
+- `src/choreography.ts` defines each skill’s four-pose animation, displacement, and impact motion. Walking advances through eight poses based on distance traveled.
+- `src/sprites.ts` contains animation frame anchors and scales.
 - `src/sound.ts` synthesizes hit sounds with the Web Audio API.
 - `public/art/` contains the original generated arena, warrior poses, training dummy, cape layers, skill icons, and impact sprites. The runtime loads optimized WebP files, with transparency on character and effect sprites.

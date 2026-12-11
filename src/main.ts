@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { attackFrame, choreography, walkCycle } from './choreography'
 import { CombatAudio } from './sound'
 import { skillIds, skills, type SkillId } from './skills'
 import { sprites, type Pose } from './sprites'
@@ -31,6 +32,7 @@ const buttons = skillIds.map(id => {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'skill'
+  button.style.setProperty('--skill-accent', skill.accent)
   button.title = skill.description
   button.setAttribute('aria-label', skill.name + '. ' + skill.description)
   button.innerHTML = `<span class="skill-icon"><img src="${art('icon-' + id + '.webp')}" alt=""><kbd>${id + 1}</kbd></span>
@@ -39,7 +41,7 @@ const buttons = skillIds.map(id => {
   return { button, time: button.querySelector<HTMLElement>('.skill-time')! }
 })
 
-type Attack = { id: SkillId; started: number; hit: boolean; facing: number }
+type Attack = { id: SkillId; started: number; hit: boolean }
 const movementKeys = new Set(['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'])
 
 class Arena extends Phaser.Scene {
@@ -49,6 +51,8 @@ class Arena extends Phaser.Scene {
   private capeFront!: Phaser.GameObjects.Image
   private marker!: Phaser.GameObjects.Ellipse
   private playerShadow!: Phaser.GameObjects.Ellipse
+  private guardMark!: Phaser.GameObjects.Image
+  private stunHalo!: Phaser.GameObjects.Image
   private tags!: Phaser.GameObjects.Text
   private dummyZone!: Phaser.GameObjects.Zone
   private readonly effects = new Set<Phaser.GameObjects.GameObject>()
@@ -57,6 +61,10 @@ class Arena extends Phaser.Scene {
   private ready = false
   private showApproachHint = true
   private x = initialX
+  private stride = 0
+  private previousFrame = 0
+  private lastHit: SkillId = 0
+  private hitDirection = 1
   private walkingTo: number | null = null
   private facing = 1
   private hp = maxHp
@@ -81,7 +89,8 @@ class Arena extends Phaser.Scene {
     this.load.image('cape-back', art('cape-back.webp'))
     this.load.image('cape-front', art('cape-front.webp'))
     for (const pose of Object.keys(sprites)) this.load.image(pose, art(pose + '.webp'))
-    for (const id of skillIds) this.load.image('fx-' + id, art('fx-' + id + '.webp'))
+    for (const id of skillIds) this.load.image('impact-' + id, art('impact-' + id + '.webp'))
+    for (const key of ['slash-glint', 'guard-mark', 'stun-halo', 'cleave-dust']) this.load.image(key, art(key + '.webp'))
   }
 
   create() {
@@ -98,7 +107,11 @@ class Arena extends Phaser.Scene {
     this.capeFront = this.add.image(this.x, floor - 191, 'cape-front').setDisplaySize(370, 220)
     this.dummy = this.add.image(dummyX, floor, 'dummy').setOrigin(.5, 1)
     this.dummy.setScale(238 / this.dummy.height)
-    this.tags = this.add.text(dummyX, floor - 257, '', {
+    this.guardMark = this.add.image(dummyX, floor - 159, 'guard-mark').setDepth(2).setVisible(false)
+    this.guardMark.setScale(70 / this.guardMark.width)
+    this.stunHalo = this.add.image(dummyX, floor - 246, 'stun-halo').setDepth(2).setVisible(false)
+    this.stunHalo.setScale(105 / this.stunHalo.width)
+    this.tags = this.add.text(dummyX, floor - 279, '', {
       fontFamily: 'system-ui', fontSize: '15px', color: '#fff0d7',
       backgroundColor: '#171318', padding: { x: 8, y: 4 },
     }).setOrigin(.5, 1)
@@ -153,14 +166,18 @@ class Arena extends Phaser.Scene {
 
     this.walkingTo = null
     this.facing = this.x <= dummyX ? 1 : -1
-    this.attack = { id, started: now, hit: false, facing: this.facing }
+    this.attack = { id, started: now, hit: false }
     this.readyAt[id] = now + skill.cooldown
     this.say(skill.name)
+    if (id === 0) this.animateEffect('slash-glint', this.x + 73 * this.facing, floor - 190, 111, 145, {
+      x: this.x + 103 * this.facing, y: floor - 225,
+    })
   }
 
   reset() {
     if (!this.ready) return
     this.x = initialX
+    this.stride = 0
     this.facing = 1
     this.walkingTo = null
     this.keys.clear()
@@ -182,6 +199,8 @@ class Arena extends Phaser.Scene {
 
   update(now: number, delta: number) {
     if (!this.ready) return
+    const frameTime = this.previousFrame ? now - this.previousFrame : delta
+    this.previousFrame = now
     if (this.respawnAt && now >= this.respawnAt) this.restoreDummy()
     let pose: Pose = 'idle'
     let lunge = 0
@@ -196,22 +215,23 @@ class Arena extends Phaser.Scene {
       const afterHit = elapsed - skill.windup
       if (afterHit >= skill.recovery) {
         this.attack = null
-      } else if (!attack.hit) {
-        pose = attack.id === 2 ? 'pommel-windup' : attack.id === 3 ? 'cleave-windup' : 'windup'
-        lunge = reducedMotion ? 0 : -10 * Math.min(1, elapsed / skill.windup)
       } else {
-        const contact = attack.id === 2 ? 'pommel-strike' : attack.id === 3 ? 'cleave-strike' : 'strike'
-        pose = afterHit < skill.recovery * .46 ? contact : 'recover'
-        lunge = reducedMotion ? 0 : (attack.id === 2 ? 23 : 35) * (1 - afterHit / skill.recovery)
+        const progress = afterHit / (attack.hit ? skill.recovery : skill.windup)
+        const frame = attackFrame(attack.id, progress, reducedMotion)
+        pose = frame.pose
+        lunge = frame.offset
       }
-    } else if (this.move(delta)) {
-      pose = Math.floor(now / 115) % 2 ? 'walk-a' : 'walk-b'
+    } else if (this.move(frameTime)) {
+      pose = walkCycle[Math.floor(this.stride / 19) % walkCycle.length]
+    } else {
+      this.stride = 0
     }
 
     const bob = pose === 'idle' && !reducedMotion ? Math.sin(now / 370) * 2 : 0
     const feetX = this.x + this.facing * lunge
     const frame = sprites[pose]
-    this.warrior.setTexture(pose).setOrigin(this.facing === 1 ? frame.x : 1 - frame.x, frame.y)
+    if (this.warrior.texture.key !== pose) this.warrior.setTexture(pose)
+    this.warrior.setOrigin(this.facing === 1 ? frame.x : 1 - frame.x, frame.y)
       .setFlipX(this.facing < 0).setScale(frame.scale).setPosition(feetX, floor + bob)
 
     const capeX = feetX - 27 * this.facing
@@ -222,7 +242,13 @@ class Arena extends Phaser.Scene {
     this.playerShadow.x = feetX
 
     const hitAge = now - this.hitAt
-    const recoil = !reducedMotion && hitAge < 220 ? Math.sin(hitAge / 28) * (1 - hitAge / 220) * .12 : 0
+    const recoil = !reducedMotion && hitAge < 240
+      ? this.hitDirection * Math.sin(hitAge / 34) * (1 - hitAge / 240) * choreography[this.lastHit].recoil
+      : 0
+    this.guardMark.setVisible(Boolean(this.hp && now < this.breakUntil))
+      .setAlpha(reducedMotion ? .78 : .66 + .18 * Math.sin(now / 150))
+    this.stunHalo.setVisible(Boolean(this.hp && now < this.stunUntil))
+      .setX(dummyX + (reducedMotion ? 0 : Math.sin(now / 105) * 9))
     this.dummy.setRotation(this.hp ? recoil : reducedMotion ? 0 : .48)
     this.dummy.setAlpha(this.hp ? 1 : .42)
     if (hitAge < 110) this.dummy.setTint(0xffeddc)
@@ -245,7 +271,7 @@ class Arena extends Phaser.Scene {
   private move(delta: number) {
     const left = this.keys.has('KeyA') || this.keys.has('ArrowLeft')
     const right = this.keys.has('KeyD') || this.keys.has('ArrowRight')
-    const step = Math.min(delta, 50) * .29
+    const step = Phaser.Math.Clamp(delta, 0, 85) * .29
     let requested = this.x + (Number(right) - Number(left)) * step
     if (this.walkingTo !== null) {
       const remaining = this.walkingTo - this.x
@@ -255,6 +281,7 @@ class Arena extends Phaser.Scene {
     const next = Phaser.Math.Clamp(requested, 145, 1085)
     if (next === this.x) return false
     this.facing = next > this.x ? 1 : -1
+    this.stride += Math.abs(next - this.x)
     this.x = next
     if (this.showApproachHint && Math.abs(this.x - dummyX) <= skills[0].range) {
       this.showApproachHint = false
@@ -270,6 +297,8 @@ class Arena extends Phaser.Scene {
     this.hp -= damage
     this.damage += damage
     this.hitAt = now
+    this.lastHit = id
+    this.hitDirection = this.facing
     if (id === 1) this.breakUntil = now + 4000
     if (id === 2) this.stunUntil = now + 2000
     if (!this.hp) {
@@ -287,22 +316,43 @@ class Arena extends Phaser.Scene {
   }
 
   private impact(id: SkillId, damage: number, boosted: boolean) {
-    const effect = this.add.image(dummyX - 27 * this.facing, floor - 125, 'fx-' + id)
-      .setDepth(4).setFlipX(this.facing < 0)
-    effect.setScale(skills[id].effectSize / effect.width)
+    const effect = choreography[id].impact
+    const x = dummyX + effect.offset * this.facing
+    const y = floor - effect.height
+    this.animateEffect('impact-' + id, x, y, effect.width, effect.duration, {
+      x: x + effect.travelX * this.facing, y: y + effect.travelY, stretch: effect.stretch,
+    })
+    if (id === 3) {
+      this.animateEffect('cleave-dust', dummyX, floor - 15, 285, 690, { stretch: 1.55 })
+    }
     const number = this.add.text(dummyX + 25, floor - 150, String(damage), {
       fontFamily: 'Georgia', fontStyle: 'bold', fontSize: id === 3 ? '48px' : '36px',
-      color: boosted ? '#ffe4ab' : '#ffffff', stroke: '#151215', strokeThickness: 6,
+      color: boosted ? '#ffe4ab' : skills[id].accent, stroke: '#151215', strokeThickness: 6,
     }).setDepth(5).setOrigin(.5)
-    this.effects.add(effect)
     this.effects.add(number)
-    this.tweens.add({
-      targets: effect, alpha: 0, duration: reducedMotion ? 160 : 310, ease: 'Quad.easeIn',
-      onComplete: () => { this.effects.delete(effect); effect.destroy() },
-    })
     this.tweens.add({
       targets: number, y: number.y - (reducedMotion ? 0 : 52), alpha: 0, duration: 740,
       ease: 'Cubic.easeOut', onComplete: () => { this.effects.delete(number); number.destroy() },
+    })
+  }
+
+  private animateEffect(
+    texture: string, x: number, y: number, width: number, duration: number,
+    end: { x?: number; y?: number; stretch?: number },
+  ) {
+    const image = this.add.image(x, y, texture).setDepth(4).setFlipX(this.facing < 0)
+    const scale = width / image.width
+    image.setScale(scale)
+    this.effects.add(image)
+    this.tweens.add({
+      targets: image,
+      x: reducedMotion ? x : end.x ?? x,
+      y: reducedMotion ? y : end.y ?? y,
+      scale: reducedMotion ? scale : scale * (end.stretch ?? 1),
+      alpha: 0,
+      duration: reducedMotion ? Math.min(220, duration) : duration,
+      ease: 'Sine.easeIn',
+      onComplete: () => { this.effects.delete(image); image.destroy() },
     })
   }
 

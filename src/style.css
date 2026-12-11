@@ -52,7 +52,7 @@ h1 { margin: 0 0 5px; font: 500 clamp(30px, 4vw, 47px)/1.05 Georgia, serif; lett
 h2 { margin: 0 0 10px; color: var(--gold); font-size: 11px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
 .skillbar { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
 .skill { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; min-height: 57px; padding: 5px 7px 5px 5px; border: 1px solid #4d4749; border-radius: 4px; background: #211f23; }
-.skill:hover { background: #302a2b; border-color: #9d8562; }
+.skill:hover { background: #302a2b; border-color: var(--skill-accent); }
 .skill[aria-disabled="true"] { color: #aaa5a7; }
 .skill img { width: 43px; height: 43px; border-radius: 2px; object-fit: cover; display: block; }
 .skill-icon { position: relative; flex: 0 0 auto; }
