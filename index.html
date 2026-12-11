@@ -14,53 +14,59 @@
         <span class="crest" aria-hidden="true">✦</span>
         <span>Ashen Court</span>
       </a>
-      <div class="top-actions">
-        <button id="sound" type="button" aria-pressed="false">Sound off</button>
-        <button id="reset" type="button">Reset session <span aria-hidden="true">↺</span></button>
-      </div>
     </header>
 
     <section aria-labelledby="arena-title">
-      <div class="arena-heading">
-        <div>
-          <h1 id="arena-title">Training Arena</h1>
-          <p>Practice your greatsword skills on the training dummy.</p>
-        </div>
-      </div>
+      <h1 id="arena-title" class="visually-hidden">Training Arena</h1>
 
       <div class="stage" id="stage">
         <div id="game" aria-label="Warrior and training dummy on the arena floor"></div>
         <div class="hud">
           <div class="unit player">
-            <div class="unit-heading"><span>Whitebrand</span><span class="unit-detail">Warrior</span></div>
-            <div class="track"><div class="fill player-fill"></div></div>
+            <img class="portrait" src="%BASE_URL%art/portrait-player.webp" alt="">
+            <span class="level" aria-label="Rank 12">12</span>
+            <span class="unit-body">
+              <span class="unit-heading"><span>Whitebrand</span><span class="unit-detail">Warrior · Rank 12</span></span>
+              <span class="track hp-track"><span class="fill player-fill"></span><span class="track-text">1000 / 1000</span></span>
+              <span class="track mp-track"><span class="fill energy-fill"></span><span class="track-text">100 / 100</span></span>
+            </span>
           </div>
           <button class="unit target" id="target" type="button" aria-pressed="true" aria-label="Select training dummy">
-            <span class="unit-heading"><span>Training Dummy</span><span id="hp">600 / 600</span></span>
-            <span class="track"><span class="fill target-fill" id="health"></span></span>
+            <img class="portrait" src="%BASE_URL%art/portrait-dummy.webp" alt="">
+            <span class="level" aria-hidden="true">1</span>
+            <span class="unit-body">
+              <span class="unit-heading"><span>Training Dummy</span><span class="unit-detail" id="target-state">Target</span></span>
+              <span class="track hp-track"><span class="fill target-fill" id="health"></span><span class="track-text" id="hp">600 / 600</span></span>
+            </span>
           </button>
+          <div class="objective">
+            <h2 class="visually-hidden">Session</h2>
+            <dl>
+              <div><dt>Damage</dt><dd id="damage">0</dd></div>
+              <div><dt>Defeated</dt><dd id="defeated">0</dd></div>
+            </dl>
+          </div>
         </div>
-        <p class="combat-status" id="status" role="status">Loading arena…</p>
+        <p class="room">1 player in <span>training-arena-1</span></p>
       </div>
 
       <div class="combat-panel">
+        <p class="combat-status" id="status" role="status">Loading arena…</p>
         <div class="abilities">
-          <h2>Greatsword Skills</h2>
+          <h2 class="visually-hidden">Greatsword Skills</h2>
           <div class="skillbar" id="skills"></div>
         </div>
-        <div class="session">
-          <h2>Session</h2>
-          <dl>
-            <div><dt>Total damage</dt><dd id="damage">0</dd></div>
-            <div><dt>Defeated</dt><dd id="defeated">0</dd></div>
-          </dl>
-        </div>
+        <nav class="menu" aria-label="Game menu">
+          <button id="sound" class="menu-button" type="button" aria-pressed="false" title="Sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/></svg><span class="visually-hidden">Sound</span></button>
+          <button id="reset" class="menu-button" type="button" title="Reset session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/></svg><span class="visually-hidden">Reset session</span></button>
+          <a class="menu-button" href="#controls" title="Controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .8-1 1.5V14M12 17.5v.5"/></svg><span class="visually-hidden">Controls</span></a>
+        </nav>
       </div>
 
-      <footer class="controls">
-        <span><kbd>A</kbd> <kbd>D</kbd> Move <span class="alternate">or click the floor</span></span>
+      <footer class="controls" id="controls">
+        <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span class="alternate">or click anywhere on the floor</span></span>
         <span><kbd>T</kbd> Target <span class="alternate">or click the dummy</span></span>
-        <span><kbd>1</kbd>–<kbd>4</kbd> Use skill</span>
+        <span><kbd>1</kbd>–<kbd>4</kbd> Use skill <span class="alternate">(walks into range first)</span></span>
       </footer>
     </section>
   </main>
