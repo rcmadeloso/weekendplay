@@ -1,78 +1,79 @@
+import { mixPose, restPose, type RigPose } from './rig'
 import type { SkillId } from './skills'
-import type { Pose } from './sprites'
 
-type Impact = {
-  width: number
-  height: number
-  offset: number
-  duration: number
-}
+/**
+ * One attack keyframe. `at` is a beat, not a time: 0 = start, 1 = contact, 2 = end. Beats between 0 and 1
+ * spread over the skill's windup, beats between 1 and 2 over its recovery, so timing in src/skills.ts
+ * stays the single source of truth. `snap` makes the move into this key accelerate (use it on contact).
+ */
+type Key = { at: number; snap?: boolean; pose: Partial<RigPose> }
 
 type Choreography = {
-  poses: readonly Pose[]
-  /** Where the head sits (px forward of the feet position) at the middle of each pose. */
-  lean: readonly number[]
-  /** Index of the contact frame, immediately after the windup. */
-  contact: number
+  keys: readonly Key[]
+  trailFrom: number // beat range where the sword leaves a trail
+  trailTo: number
   recoil: number
   knockback: number
   hitstop: number
   shake: readonly [number, number]
-  impact: Impact
 }
 
 export const choreography = [
-  {
-    poses: ['quick-0', 'quick-1', 'quick-2', 'quick-3', 'quick-4', 'quick-5'],
-    lean: [5, 2, -8, -20, -57, -36], contact: 3, recoil: .06, knockback: 7, hitstop: 45, shake: [70, .0012],
-    impact: { width: 186, height: 177, offset: -39, duration: 245 },
+  { // Quick Slash: low guard, rising cut, finish high.
+    keys: [
+      { at: .7, pose: { hipX: -4, hipY: -60, torso: -6, head: 0, gripX: 4, gripY: -56, sword: 15, footFX: 22, footBX: -18, cape: 8 } },
+      { at: 1, snap: true, pose: { hipX: 10, hipY: -65, torso: 14, head: 4, gripX: 34, gripY: -92, sword: -55, footFX: 30, footBX: -14, cape: 30 } },
+      { at: 1.35, pose: { hipX: 10, hipY: -65, torso: 8, gripX: 26, gripY: -106, sword: -95, footFX: 30, footBX: -14, cape: 34 } },
+    ],
+    trailFrom: .7, trailTo: 1.3,
+    recoil: .06, knockback: 7, hitstop: 45, shake: [70, .0012],
   },
-  {
-    poses: ['guard-0', 'guard-1', 'guard-2', 'guard-3', 'guard-4', 'guard-5'],
-    lean: [-33, -55, 6, 38, 69, 25], contact: 3, recoil: .14, knockback: 12, hitstop: 70, shake: [90, .002],
-    impact: { width: 155, height: 195, offset: -2, duration: 490 },
+  { // Guard Break: coil back, lunging thrust, hold.
+    keys: [
+      { at: .75, pose: { hipX: -10, hipY: -60, torso: -8, head: 2, gripX: -4, gripY: -70, sword: -4, footFX: 20, footBX: -24, cape: 10 } },
+      { at: 1, snap: true, pose: { hipX: 20, hipY: -60, torso: 20, head: 4, gripX: 60, gripY: -76, sword: -2, footFX: 46, footBX: -6, cape: 36 } },
+      { at: 1.4, pose: { hipX: 18, hipY: -61, torso: 16, head: 4, gripX: 56, gripY: -75, sword: -2, footFX: 46, footBX: -6, cape: 30 } },
+    ],
+    trailFrom: .8, trailTo: 1.15,
+    recoil: .14, knockback: 12, hitstop: 70, shake: [90, .002],
   },
-  {
-    poses: ['pommel-0', 'pommel-1', 'pommel-2', 'pommel-3', 'pommel-4', 'pommel-5'],
-    lean: [10, 18, 21, 24, 18, 13], contact: 3, recoil: .22, knockback: 9, hitstop: 65, shake: [90, .0018],
-    impact: { width: 104, height: 195, offset: -12, duration: 325 },
+  { // Pommel Strike: blade swung back, hilt driven forward.
+    keys: [
+      { at: .7, pose: { hipX: -4, hipY: -63, torso: -6, gripX: 6, gripY: -86, sword: -140, footFX: 18, footBX: -18, cape: 12 } },
+      { at: 1, snap: true, pose: { hipX: 14, hipY: -63, torso: 18, head: 6, gripX: 44, gripY: -84, sword: -160, footFX: 36, footBX: -12, cape: 32 } },
+      { at: 1.35, pose: { hipX: 12, hipY: -63, torso: 12, head: 4, gripX: 38, gripY: -82, sword: -150, footFX: 36, footBX: -12, cape: 26 } },
+    ],
+    trailFrom: 2, trailTo: 2, // a hilt strike has no blade trail
+    recoil: .22, knockback: 9, hitstop: 65, shake: [90, .0018],
   },
-  {
-    poses: ['cleave-0', 'cleave-1', 'cleave-2', 'cleave-3', 'cleave-4', 'cleave-5', 'cleave-6', 'cleave-7'],
-    lean: [-1, -1, -1, 22, 55, 49, 42, 11], contact: 4, recoil: .27, knockback: 18, hitstop: 95, shake: [150, .0045],
-    impact: { width: 378, height: 132, offset: -55, duration: 510 },
+  { // Cleave: raise, rear back over the head, chop into the ground.
+    keys: [
+      { at: .45, pose: { hipX: -4, hipY: -66, torso: -6, head: -4, gripX: 6, gripY: -112, sword: -110, footFX: 18, footBX: -20, cape: 8 } },
+      { at: .85, pose: { hipX: -8, hipY: -68, torso: -14, head: -8, gripX: -4, gripY: -118, sword: -165, footFX: 20, footBX: -22, cape: 4 } },
+      { at: 1, snap: true, pose: { hipX: 16, hipY: -54, torso: 28, head: 10, gripX: 46, gripY: -58, sword: 22, footFX: 40, footBX: -18, cape: 40 } },
+      { at: 1.3, pose: { hipX: 16, hipY: -53, torso: 26, head: 8, gripX: 46, gripY: -56, sword: 24, footFX: 40, footBX: -18, cape: 36 } },
+    ],
+    trailFrom: .85, trailTo: 1.1,
+    recoil: .27, knockback: 18, hitstop: 95, shake: [150, .0045],
   },
 ] as const satisfies readonly Choreography[]
 
-export const walkCycle = [
-  'stride-0', 'stride-1', 'stride-2', 'stride-3', 'stride-4', 'stride-5', 'stride-6', 'stride-7',
-] as const satisfies readonly Pose[]
+/** Beat (0–2) at `elapsed` ms into an attack. */
+export function attackBeat(elapsed: number, windup: number, recovery: number) {
+  return elapsed < windup ? elapsed / windup : 1 + Math.min(1, (elapsed - windup) / recovery)
+}
 
-export const idleCycle = [
-  'idle-0', 'idle-1', 'idle-2', 'idle-3', 'idle-4', 'idle-5',
-] as const satisfies readonly Pose[]
-
-/** Each pose occupies an equal slice on its side of contact. Lean keys sit at the slice centers. */
-export function attackFrame(id: SkillId, elapsed: number, windup: number, recovery: number, reducedMotion: boolean) {
-  const { poses, lean, contact } = choreography[id]
-  const windupSlice = windup / contact
-  const recoverySlice = recovery / (poses.length - contact)
-  const beforeHit = elapsed < windup
-  const index = beforeHit
-    ? Math.max(0, Math.floor(elapsed / windupSlice))
-    : Math.min(poses.length - 1, contact + Math.floor((elapsed - windup) / recoverySlice))
-  const pose = poses[index]
-  if (reducedMotion) return { pose, offset: 0 }
-
-  const center = (i: number) => i < contact
-    ? (i + .5) * windupSlice
-    : windup + (i - contact + .5) * recoverySlice
-  const from = elapsed < center(index) ? index - 1 : index
-  const to = from + 1
-  const start = from < 0 ? 0 : center(from)
-  const end = to >= poses.length ? windup + recovery : center(to)
-  const u = Math.min(1, Math.max(0, (elapsed - start) / (end - start)))
-  const a = lean[from] ?? 0
-  const b = lean[to] ?? 0
-  return { pose, offset: a + (b - a) * u * u * (3 - 2 * u) }
+/** The rig pose at a beat, starting from `start` (the pose when the attack began) and ending at rest. */
+export function attackPose(id: SkillId, beat: number, start: RigPose): RigPose {
+  const keys: { at: number; snap?: boolean; pose: RigPose }[] = [
+    { at: 0, pose: start },
+    ...choreography[id].keys.map(key => ({ at: key.at, snap: 'snap' in key && key.snap, pose: { ...restPose, ...key.pose } })),
+    { at: 2, pose: restPose },
+  ]
+  let i = 1
+  while (i < keys.length - 1 && beat > keys[i].at) i++
+  const from = keys[i - 1]
+  const to = keys[i]
+  const t = Math.min(1, Math.max(0, (beat - from.at) / (to.at - from.at || 1)))
+  return mixPose(from.pose, to.pose, to.snap ? t * t * t : t * t * (3 - 2 * t))
 }

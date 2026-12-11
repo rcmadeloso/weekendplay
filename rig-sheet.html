@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Rig parts sheet</title>
+  <style>
+    body { margin: 24px; background: #17151b; color: #ece6da; font: 14px system-ui, sans-serif; }
+    h1 { font: 600 20px Georgia, serif; }
+    p { color: #a9a3a6; max-width: 70ch; }
+    .grid { display: flex; flex-wrap: wrap; gap: 18px; }
+    figure { margin: 0; padding: 10px; background: #221f27; border: 1px solid #3b3540; border-radius: 6px; }
+    figcaption { margin-top: 6px; color: #c9c1b6; font-size: 12px; }
+    canvas { display: block; background: repeating-conic-gradient(#2c2832 0 25%, #353039 0 50%) 0 0 / 16px 16px; }
+  </style>
+</head>
+<body>
+  <h1>Rig parts</h1>
+  <p>Each part at 3× with its canvas border (yellow), pivot (red dot) and bone (cyan line, for limbs). Painted parts must
+    fill the same canvas with the joint on the red dot and the limb running along the cyan line. Dev server only:
+    <code>npm run dev</code>, then open <code>/rig-sheet.html</code>.</p>
+  <div class="grid" id="parts"></div>
+  <script type="module">
+    import { rigArt, rigParts, rigResolution } from '/src/rig.ts'
+    const zoom = 3
+    for (const [name, spec] of Object.entries(rigParts)) {
+      const image = new Image()
+      image.src = `${import.meta.env.BASE_URL}art/rig/${name}.${rigArt}`
+      await image.decode().catch(() => {})
+      const canvas = document.createElement('canvas')
+      canvas.width = spec.w * zoom
+      canvas.height = spec.h * zoom
+      const g = canvas.getContext('2d')
+      if (image.naturalWidth) g.drawImage(image, 0, 0, canvas.width, canvas.height)
+      g.strokeStyle = '#ffd23f'
+      g.strokeRect(.5, .5, canvas.width - 1, canvas.height - 1)
+      if ('bone' in spec) {
+        g.strokeStyle = '#3ff2ff'
+        g.lineWidth = 2
+        g.beginPath()
+        g.moveTo(spec.px * zoom, spec.py * zoom)
+        g.lineTo((spec.px + spec.bone) * zoom, spec.py * zoom)
+        g.stroke()
+      }
+      g.fillStyle = '#ff3b3b'
+      g.beginPath()
+      g.arc(spec.px * zoom, spec.py * zoom, 4, 0, Math.PI * 2)
+      g.fill()
+      const figure = document.createElement('figure')
+      const size = `${spec.w * rigResolution}×${spec.h * rigResolution}px, pivot (${spec.px * rigResolution}, ${spec.py * rigResolution})`
+      const bone = 'bone' in spec ? `, bone ${spec.bone * rigResolution}px along +x` : ''
+      figure.append(canvas, Object.assign(document.createElement('figcaption'), {
+        textContent: `${name}.${rigArt}: ${image.naturalWidth ? image.naturalWidth + '×' + image.naturalHeight + ' loaded' : 'MISSING'}; spec ${size}${bone}`,
+      }))
+      document.getElementById('parts').append(figure)
+    }
+  </script>
+</body>
+</html>

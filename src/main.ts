@@ -1,8 +1,8 @@
 import Phaser from 'phaser'
-import { attackFrame, choreography, idleCycle, walkCycle } from './choreography'
+import { attackBeat, attackPose, choreography } from './choreography'
+import { idlePose, mixPose, restPose, Rig, rigArt, rigParts, rigResolution, stepReach, swordLine, walkPose, type RigPose } from './rig'
 import { CombatAudio } from './sound'
 import { skillIds, skills, type SkillId } from './skills'
-import { sprites, type Pose } from './sprites'
 import './style.css'
 
 const width = 1280
@@ -17,9 +17,12 @@ const maxX = 1210
 const charScale = .5 // character size at the front of the floor, relative to the source art
 const farScale = .72 // extra shrink at the back of the floor
 const runSpeed = .24 // px per ms across the floor
-const strideLength = 22 // character-sized px walked per walk-cycle frame
+const rigSize = 1 // rig units to screen px at the front of the floor
+const blendTime = 120 // ms to blend between idle, walking and attacking
+const trailLife = 110 // ms a sword-trail sample stays visible
 const depthSpeed = .62 // moving in or out of the screen is slower than moving sideways
 const laneReach = 30 // how far apart in depth two fighters can be and still hit
+const reachScale = 1.4 // skill ranges in src/skills.ts are in old sprite units; the rig's greatsword reaches further
 const startPlayer = { x: 330, y: 610 }
 const startDummy = { x: 820, y: 575 }
 const dummyFloor = 480 / 512
@@ -33,6 +36,7 @@ const respawnDelay = 1900
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 const art = (file: string) => import.meta.env.BASE_URL + 'art/' + file
 const depthScale = (y: number) => charScale * (farScale + (1 - farScale) * (y - floorTop) / (floorBottom - floorTop))
+const rigScale = (y: number) => rigSize * depthScale(y) / charScale
 const color = (hex: string) => Number.parseInt(hex.slice(1), 16)
 
 function element<T extends HTMLElement>(id: string) {
@@ -63,13 +67,20 @@ const buttons = skillIds.map(id => {
   return { button, time: button.querySelector<HTMLElement>('.skill-time')! }
 })
 
-type Attack = { id: SkillId; elapsed: number; hit: boolean }
+type Attack = { id: SkillId; elapsed: number; hit: boolean; start: RigPose }
+type TrailSample = { base: [number, number]; tip: [number, number]; at: number }
+type Motion = 'idle' | 'walk' | 'attack'
 type Point = { x: number; y: number }
 const movementKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
 
 class Arena extends Phaser.Scene {
-  private warrior!: Phaser.GameObjects.Image
-  private ghost!: Phaser.GameObjects.Image
+  private rig!: Rig
+  private trail!: Phaser.GameObjects.Graphics
+  private trailSamples: TrailSample[] = []
+  private pose: RigPose = restPose
+  private blendFrom: RigPose = restPose
+  private blendStart = -1000
+  private motion: Motion = 'idle'
   private dummy!: Phaser.GameObjects.Image
   private dummyShadow!: Phaser.GameObjects.Ellipse
   private marker!: Phaser.GameObjects.Ellipse
@@ -89,10 +100,9 @@ class Arena extends Phaser.Scene {
   private dummyX = startDummy.x
   private dummyY = startDummy.y
   private stride = 0
-  private moving = 0
   private previousFrame = 0
-  private ghostAlpha = 0
   private lastHit: SkillId = 0
+  private lastSwing: SkillId = 0
   private hitDirection = 1
   private walkingTo: Point | null = null
   private queued: SkillId | null = null
@@ -122,10 +132,9 @@ class Arena extends Phaser.Scene {
         this.load.image(key, art(key + '.webp'))
       }
     }
-    for (const pose of Object.keys(sprites)) this.load.image(pose, art(pose + '.webp'))
-    for (const id of skillIds) {
-      const key = 'fx-slash-' + id
-      this.load.spritesheet(key, art(key + '.webp'), { frameWidth: fxFrameSize, frameHeight: fxFrameSize })
+    for (const part of Object.keys(rigParts)) {
+      if (rigArt === 'svg') this.load.svg('rig-' + part, art('rig/' + part + '.svg'), { scale: rigResolution })
+      else this.load.image('rig-' + part, art('rig/' + part + '.webp'))
     }
     for (const effect of splitEffects) {
       for (let i = 0; i < fxFrameCount; i++) {
@@ -143,8 +152,8 @@ class Arena extends Phaser.Scene {
     this.playerShadow = this.add.ellipse(0, 0, 166, 25, 0x0c0b0e, .63).setDepth(1)
     this.dummyShadow = this.add.ellipse(0, 0, 125, 22, 0x0c0b0e, .6).setDepth(1)
     this.marker = this.add.ellipse(0, 0, 126, 30).setStrokeStyle(2, 0xffd3a1, .9).setDepth(1)
-    this.ghost = this.add.image(0, 0, idleCycle[0]).setAlpha(0)
-    this.warrior = this.add.image(0, 0, idleCycle[0])
+    this.rig = new Rig(this)
+    this.trail = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD)
     this.dummy = this.add.image(0, 0, 'dummy-idle-0').setOrigin(.5, dummyFloor)
     this.guardMark = this.add.sprite(0, 0, 'fx-guardbreak-0').setDepth(1000).setVisible(false)
     this.stunHalo = this.add.sprite(0, 0, 'fx-stun-0').setDepth(1000).setVisible(false)
@@ -218,7 +227,8 @@ class Arena extends Phaser.Scene {
     this.walkingTo = null
     this.queued = null
     this.facing = this.x <= this.dummyX ? 1 : -1
-    this.attack = { id, elapsed: 0, hit: false }
+    this.attack = { id, elapsed: 0, hit: false, start: this.pose }
+    this.lastSwing = id
     this.readyAt[id] = now + skill.cooldown
     this.say(skill.name)
   }
@@ -233,6 +243,7 @@ class Arena extends Phaser.Scene {
     this.queued = null
     this.keys.clear()
     this.attack = null
+    this.trailSamples = []
     this.showApproachHint = true
     this.readyAt.fill(0)
     this.damage = 0
@@ -258,13 +269,14 @@ class Arena extends Phaser.Scene {
       this.restoreDummy()
     }
 
-    let pose: Pose = idleCycle[Math.floor(now / 125) % idleCycle.length]
-    let lunge = 0
+    let motion: Motion = 'idle'
+    let target = idlePose(reducedMotion ? 0 : now)
     let squashX = 1
     let squashY = 1
     if (this.attack) {
       const attack = this.attack
       const skill = skills[attack.id]
+      const before = attack.elapsed
       if (now >= this.hitstopUntil) attack.elapsed += frameTime
       if (!attack.hit && attack.elapsed >= skill.windup) {
         attack.hit = true
@@ -273,53 +285,38 @@ class Arena extends Phaser.Scene {
       if (attack.elapsed >= skill.windup + skill.recovery) {
         this.attack = null
       } else {
-        const frame = attackFrame(attack.id, attack.elapsed, skill.windup, skill.recovery, reducedMotion)
-        pose = frame.pose
-        lunge = frame.offset
-        if (!reducedMotion) {
-          if (attack.elapsed < skill.windup) {
-            const p = attack.elapsed / skill.windup
-            squashX = 1 - .03 * p
-            squashY = 1 + .025 * p
-          } else {
-            const k = Math.exp(-(attack.elapsed - skill.windup) / 70)
-            squashX = 1 + .05 * k
-            squashY = 1 - .035 * k
-          }
+        motion = 'attack'
+        const beat = (elapsed: number) => attackBeat(elapsed, skill.windup, skill.recovery)
+        target = attackPose(attack.id, beat(attack.elapsed), attack.start)
+        this.sampleTrail(attack, before, beat, now)
+        if (!reducedMotion && attack.hit) {
+          const k = Math.exp(-(attack.elapsed - skill.windup) / 70)
+          squashX = 1 + .05 * k
+          squashY = 1 - .04 * k
         }
       }
     } else if (this.move(frameTime)) {
-      pose = walkCycle[Math.floor(this.stride / strideLength) % walkCycle.length]
+      motion = 'walk'
+      target = walkPose(this.stride / stepReach)
     } else {
       this.stride = 0
     }
-    this.moving = pose.startsWith('stride') ? Math.min(1, this.moving + frameTime / 120) : Math.max(0, this.moving - frameTime / 160)
 
-    const s = depthScale(this.y)
-    const lean = reducedMotion ? 0 : .025 * this.moving * this.facing
-    const feetX = this.x + this.facing * lunge * s
-    const frame = sprites[pose]
-
-    if (this.warrior.texture.key !== pose) {
-      // Leave the previous pose behind for a moment so pose changes blend instead of popping.
-      const locomotion = pose.startsWith('stride') || pose.startsWith('idle')
-      if (!reducedMotion) {
-        this.ghost.setTexture(this.warrior.texture.key).setOrigin(this.warrior.originX, this.warrior.originY)
-          .setScale(this.warrior.scaleX, this.warrior.scaleY).setFlipX(this.warrior.flipX)
-          .setPosition(this.warrior.x, this.warrior.y).setRotation(this.warrior.rotation)
-        this.ghostAlpha = locomotion ? .23 : .38
-      }
-      this.warrior.setTexture(pose)
+    if (motion !== this.motion) {
+      this.motion = motion
+      this.blendFrom = this.pose
+      this.blendStart = now
     }
-    this.ghostAlpha = Math.max(0, this.ghostAlpha - frameTime / (this.attack ? 90 : 130))
-    this.ghost.setAlpha(this.ghostAlpha).setDepth(this.y - .05)
+    const blend = Math.min(1, (now - this.blendStart) / blendTime)
+    this.pose = blend < 1 ? mixPose(this.blendFrom, target, blend * blend * (3 - 2 * blend)) : target
 
-    this.warrior.setOrigin(this.facing === 1 ? frame.x : 1 - frame.x, frame.y)
-      .setFlipX(this.facing < 0).setScale(frame.scale * s * squashX, frame.scale * s * squashY)
-      .setPosition(feetX, this.y).setRotation(lean).setDepth(this.y)
+    const rs = rigScale(this.y)
+    this.rig.apply(this.pose)
+    this.rig.container.setPosition(this.x, this.y).setScale(rs * squashX * this.facing, rs * squashY).setDepth(this.y)
+    this.drawTrail(now)
 
-    this.playerName.setPosition(this.x, this.y - 416 * s).setDepth(1002 + this.y / 1000)
-    this.playerShadow.setPosition(feetX, this.y - 3).setScale(s)
+    this.playerName.setPosition(this.x, this.y - 206 * rs).setDepth(1002 + this.y / 1000)
+    this.playerShadow.setPosition(this.x + this.facing * this.pose.hipX * rs, this.y - 3).setScale(depthScale(this.y))
 
     this.updateDummy(now)
 
@@ -368,13 +365,13 @@ class Arena extends Phaser.Scene {
   }
 
   private inRange(id: SkillId) {
-    return Math.abs(this.x - this.dummyX) <= skills[id].range * depthScale(this.dummyY)
+    return Math.abs(this.x - this.dummyX) <= skills[id].range * reachScale * depthScale(this.dummyY)
       && Math.abs(this.y - this.dummyY) <= laneReach
   }
 
   /** Walk to a spot level with the dummy, inside the given skill's reach, on whichever side is closer. */
   private approach(id: SkillId) {
-    const reach = skills[id].range * depthScale(this.dummyY) * .92
+    const reach = skills[id].range * reachScale * depthScale(this.dummyY) * .92
     let side = this.x <= this.dummyX ? -1 : 1
     if (this.dummyX + side * reach < minX || this.dummyX + side * reach > maxX) side = -side
     const standX = Math.abs(this.x - this.dummyX) <= reach && Math.sign(this.x - this.dummyX) === side
@@ -403,7 +400,7 @@ class Arena extends Phaser.Scene {
     if (nextX === this.x && nextY === this.y) return this.arrive()
 
     if (Math.abs(nextX - this.x) > .01) this.facing = nextX > this.x ? 1 : -1
-    this.stride += Math.hypot(nextX - this.x, (nextY - this.y) / depthSpeed) / depthScale(this.y)
+    this.stride += Math.hypot(nextX - this.x, (nextY - this.y) / depthSpeed) / rigScale(this.y)
     this.x = nextX
     this.y = nextY
     if (!this.walkingTo) this.arrive()
@@ -444,7 +441,6 @@ class Arena extends Phaser.Scene {
     if (!reducedMotion) {
       this.hitstopUntil = now + fx.hitstop
       this.cameras.main.shake(fx.shake[0], fx.shake[1])
-      this.afterimage(color(skill.accent))
     }
     this.impact(id, damage, boosted)
     audio.hit(id)
@@ -453,26 +449,41 @@ class Arena extends Phaser.Scene {
     this.say(skill.name + ' hit for ' + damage + '.' + outcome)
   }
 
-  /** A colored silhouette of the strike pose that lingers and slides forward. */
-  private afterimage(tint: number) {
-    const w = this.warrior
-    const image = this.add.image(w.x, w.y, w.texture.key).setOrigin(w.originX, w.originY)
-      .setScale(w.scaleX, w.scaleY).setFlipX(w.flipX).setRotation(w.rotation)
-      .setTintFill(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.45).setDepth(w.depth - .02)
-    this.effects.add(image)
-    this.tweens.add({
-      targets: image, alpha: 0, x: w.x + this.facing * 22 * depthScale(this.y), duration: 230, ease: 'Quad.easeOut',
-      onComplete: () => { this.effects.delete(image); image.destroy() },
-    })
+  /** Record where the blade passed since last frame, in sub-steps so fast swings leave a smooth arc. */
+  private sampleTrail(attack: Attack, before: number, beat: (elapsed: number) => number, now: number) {
+    if (reducedMotion) return
+    const { trailFrom, trailTo } = choreography[attack.id]
+    const rs = rigScale(this.y)
+    for (let step = 1; step <= 4; step++) {
+      const elapsed = before + (attack.elapsed - before) * step / 4
+      const b = beat(elapsed)
+      if (b < trailFrom || b > trailTo) continue
+      const line = swordLine(attackPose(attack.id, b, attack.start))
+      const world = (point: [number, number]): [number, number] => [this.x + this.facing * point[0] * rs, this.y + point[1] * rs]
+      this.trailSamples.push({ base: world(line.base), tip: world(line.tip), at: now - (4 - step) * 4 })
+    }
+  }
+
+  private drawTrail(now: number) {
+    this.trailSamples = this.trailSamples.filter(sample => now - sample.at < trailLife)
+    this.trail.clear().setDepth(this.y + .5)
+    const samples = this.trailSamples
+    const tint = color(skills[this.lastSwing].accent)
+    for (let i = 1; i < samples.length; i++) {
+      const a = samples[i - 1]
+      const b = samples[i]
+      const fade = 1 - (now - a.at) / trailLife
+      const quad = [a.base, a.tip, b.tip, b.base].map(([x, y]) => new Phaser.Math.Vector2(x, y))
+      this.trail.fillStyle(tint, .55 * fade).fillPoints(quad, true)
+      const edge = [a.tip, b.tip, [b.tip[0] * .85 + b.base[0] * .15, b.tip[1] * .85 + b.base[1] * .15],
+        [a.tip[0] * .85 + a.base[0] * .15, a.tip[1] * .85 + a.base[1] * .15]].map(([x, y]) => new Phaser.Math.Vector2(x, y))
+      this.trail.fillStyle(0xffffff, .7 * fade).fillPoints(edge, true)
+    }
   }
 
   private impact(id: SkillId, damage: number, boosted: boolean) {
     const s = depthScale(this.dummyY)
-    const effect = choreography[id].impact
-    const x = this.dummyX + effect.offset * s * this.facing
-    const y = this.dummyY - effect.height * s
-    this.playEffect('fx-slash-' + id, x, y, effect.width * s, true)
-    this.playEffect('fx-hit', this.dummyX, this.dummyY - 195 * s, 95 * s)
+    this.playEffect('fx-hit', this.dummyX - this.facing * 20 * s, this.dummyY - 190 * s, (id === 3 ? 150 : 110) * s)
     const number = this.add.text(this.dummyX + 25 * s, this.dummyY - 150 * s, String(damage), {
       fontFamily: 'Georgia', fontStyle: 'bold', fontSize: id === 3 ? '38px' : '30px',
       color: boosted ? '#ffe4ab' : skills[id].accent, stroke: '#151215', strokeThickness: 6,
@@ -486,13 +497,6 @@ class Arena extends Phaser.Scene {
   }
 
   private createEffectAnimations() {
-    for (const id of skillIds) {
-      const key = 'fx-slash-' + id
-      this.anims.create({
-        key, frames: this.anims.generateFrameNumbers(key, { start: 0, end: fxFrameCount - 1 }),
-        duration: choreography[id].impact.duration,
-      })
-    }
     for (const effect of splitEffects) {
       const loop = effect !== 'fx-hit'
       this.anims.create({
@@ -503,16 +507,14 @@ class Arena extends Phaser.Scene {
     }
   }
 
-  private playEffect(key: string, x: number, y: number, width: number, sheet = false) {
-    const texture = sheet ? key : key + '-0'
-    const sprite = this.add.sprite(x, y, texture, sheet ? 0 : undefined)
-      .setDepth(2000).setFlipX(sheet && this.facing < 0).setScale(width / (fxFrameSize * .8))
+  private playEffect(key: string, x: number, y: number, width: number) {
+    const sprite = this.add.sprite(x, y, key + '-0').setDepth(2000).setScale(width / (fxFrameSize * .8))
     this.effects.add(sprite)
     const dispose = () => {
       if (this.effects.delete(sprite)) sprite.destroy()
     }
     if (reducedMotion) {
-      sprite.setTexture(sheet ? key : key + '-2', sheet ? 2 : undefined)
+      sprite.setTexture(key + '-2')
       this.time.delayedCall(170, dispose)
     } else {
       sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, dispose).play(key)

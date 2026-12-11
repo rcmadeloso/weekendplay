@@ -1,174 +1,119 @@
-# Codex handover: art and animation pass for the free-roam arena
+# Codex handover, round 2: paint the cut-out rig in a bold chunky style
 
-Read this first, then work through the tasks in order. When you finish, fill in **Report back** at the end. Claude reviews that report in the next round of improvements.
+Read this first and work through the tasks in order. When you finish, fill in **Report back** at the end. Round 1's brief and report are in git history (commit `3e24529`).
 
-## Where things stand
+## What changed since round 1, and why
 
-Claude converted Ashen Court from a side-scrolling strip into a free-roam room in the style of classic browser MMO rooms: a high, pulled-back camera, a deep floor you can walk anywhere on, small characters with name labels, portrait cards at the top left, and a hotbar along the bottom. All the code is in place. The art is the weak point now, because every asset was made for the old low camera.
+The round 1 frames didn't work in the game. At around 150–200 px tall, a realistic, greyscale, finely detailed character turns into a smudge on the floor. The fixed 512×512 canvas also shrank the greatsword, and frames generated one at a time drifted apart.
 
-What already works (don't redo it):
+Two decisions came out of that:
 
-| Area | Where | Notes |
-| --- | --- | --- |
-| Free movement (WASD/arrows, click anywhere on the floor) | `src/main.ts` `move()` | Moving in depth is slower than moving sideways (`depthSpeed`) |
-| Depth sorting and perspective scale | `src/main.ts` `depthScale()` | Characters shrink toward the back of the floor |
-| Skill auto-approach and queueing | `src/main.ts` `use()`, `approach()`, `arrive()` | A skill pressed out of range walks into range and fires. A skill pressed mid-swing fires next. |
-| Smooth attack motion | `src/choreography.ts` `attackFrame()` | The body glides between keyframes, so the head never jumps when the pose changes |
-| Pose cross-fade, hit-stop, afterimage, squash, knockback, camera shake | `src/main.ts` `update()`, `strike()` | Tuned per skill in `choreography.ts` |
-| Head-aligned frame anchors | `tools/align_frames.py` → `src/sprites.ts` | Rerun after you add or replace any character frame |
-| Contact sheet for checking frames | `tools/contact_sheet.py` | Writes `contact-sheet.png` (gitignored) |
-| Layout: portraits top left, score top right, log + hotbar + menu bottom | `index.html`, `src/style.css` | Hotbar has a cooldown sweep |
-| Interim background | `src/main.ts` `drawBackground()` | **A hack:** crops the old arena and stretches its floor. Replace it (task 1). |
-| Interim portraits | `tools/make_portraits.py` | Cropped from existing art. Replace them (task 4). |
+1. **Art style: bold and chunky,** the look that reads well in free-roam browser MMOs: big head and hands, thick dark outlines, flat colours with 2–3 tones of cel shading, and a huge sword. Every asset follows this style: character, dummy, background, effects, icons.
+2. **Animation: a cut-out rig.** Whitebrand is no longer frame-by-frame art. He's built from about 14 separate part images that the code poses every frame (`src/rig.ts`). Idle, walk and all four attacks are already animated in code. **You paint the parts. You don't animate anything.** That removes drift between frames entirely.
 
-Run it: `npm ci`, then `npm run dev`. Check types and the build with `npm run build`.
+The game runs now with simple vector placeholder parts (`public/art/rig/*.svg`) so you can see exactly how each part moves. Run `npm run dev`, open the game, walk around and press 1–4.
 
 ## Ground rules
 
-- **Original art only.** Match the *genre conventions* (camera angle, layout, chunky readable UI) but never copy another game's art, icons, logos, UI frames, characters or names. That includes AdventureQuest Worlds, which the layout is modelled on. Keep the Ashen Court identity: gothic ruins, eclipse moon, Whitebrand with the raven greatsword and the cape of white light.
-- **One look across everything.** Clean ink outlines, cel shading with 2–3 tones, saturated but dark palette (violet, teal, ember orange accents). Characters must read clearly at around 150–200 px tall.
-- **WebP output with transparency** for anything that isn't a full background. Keep the file names below so the code picks them up. If a name has to change, update the loader in `src/main.ts` `preload()`.
-- Don't change gameplay numbers in `src/skills.ts`. Claude owns tuning in the next round.
+- **Original art only.** Match the genre's look, but never copy art, icons, UI frames, characters or names from AdventureQuest Worlds or any other game.
+- **One style across everything:**
+  - **Outlines:** dark `#141018`, 6 px thick at the delivered resolution, the same thickness on every part.
+  - **Shading:** flat cel shading with 2–3 tones per material and the light from the top left. No painterly texture, no noise, no photographic detail.
+  - **Palette** (keep it, but tune the values if needed):
 
-## Camera and scale spec (everything hangs off this)
+| Use | Colours |
+| --- | --- |
+| Armour | `#2f2a3d`, `#3a3450`, `#4a4360`, `#6d6488` |
+| Skin | `#9aa0c0`, shadow `#747a9c` |
+| Glowing tattoos and runes | `#7ff3ff` |
+| Hair | `#f5f3ff`, shadow `#c9c4e6` |
+| Cape of white light | `#e8f4ff` at about 88% opacity, folds `#a9cfff` |
+| Sword | blade `#2a2435`, edge `#d8d3ea`, grip `#4a3a2e` |
 
-The game canvas is **1280×704** logical px. Paint everything at **2×** (2560×1408 for full-screen art).
+- **Keep file names and sizes exactly** as specified. The code depends on them.
+- **Don't edit** `src/rig.ts` (except the `rigArt` switch and, if you must, the part sizes as described below), `src/choreography.ts`, `src/skills.ts` or the game logic in `src/main.ts`. Claude owns motion and tuning.
 
-- **Horizon line:** y = 360 (logical). Everything above it is scenery. The walkable floor is below it.
-- **Walkable floor:** feet stay between y = 410 (back) and y = 672 (front).
-- **Character height:** a standing character is about **200 px tall at the front** of the floor and about **145 px at the back**.
-- **Floor perspective:** a gentle three-quarter top-down. Floor tiles or flagstones about 1.4× as wide as tall at the front, shrinking toward the horizon. No strong vanishing point: rooms are viewed square-on.
+## Task 1: Whitebrand's rig parts (most important)
 
-Once the new background is in, update these constants at the top of `src/main.ts` to match: `horizon = 360`, `floorTop = 410`, `floorBottom = 672`. Check `charScale` so a standing character comes out about 200 px tall at the front.
+**The design:**
+- **Proportions:** chunky. The head is large, about 1/3 of the body height above the hip.
+- **Hair:** spiky white, swept back.
+- **Face:** pale blue-grey skin and one glowing cyan eye. The face is simple and readable at small size.
+- **Tattoos:** glowing cyan tattoo lines on the chest, arm and cheek.
+- **Armour:** dark plate on the rear half of the chest, a belt with a glowing cyan buckle, and plated tassets.
+- **Raven greatsword:** a huge, obsidian-dark blade with notched feather shapes along the back edge, a bright edge line, a dashed cyan rune, and a crossguard shaped like spread raven wings.
+- **Cape:** white light hanging from the shoulders.
 
-## Task 1: room background (highest impact)
+The placeholders in `public/art/rig/*.svg` already show every part's shape, size and pivot. Paint over that layout and make it good.
 
-Deliver `public/art/arena.webp`, 2560×1408, painted for the camera above:
+**Every part:**
+- Facing **right**, drawn flat, as seen from the side.
+- **Limbs run along +x from the pivot:** the joint the limb hangs from sits on the pivot, and the limb points right.
+- **Overlap at the joints:** a round cap extends past each joint so bent limbs never show a gap.
+- Transparent background; nothing outside the part itself.
+- Draw each part once. The code reuses the same arm and leg parts for the far side and shades them darker.
+- Deliver as **WebP with alpha at exactly the px size below** (2× the rig units in `src/rig.ts`).
 
-- The top ~50%: scenery (ruined cathedral arches, eclipse moon, distant castle). Keep the mood of the current arena.
-- The bottom ~50%: one continuous walkable courtyard floor, with no props in the walkable zone.
-- Leave the top-left (about 700×230) and top-right (about 380×150) regions calm and low-detail, because HUD panels sit there.
+| File (`public/art/rig/`) | Size (px) | Pivot (px) | Bone (px along +x) | What it is |
+| --- | --- | --- | --- | --- |
+| `torso.webp` | 112×136 | (54, 124), the hip | none | Chest, belt and tassets. The neck sits 112 px above the pivot. |
+| `head.webp` | 128×160 | (60, 148), the base of the neck | none | Head, hair, face, short neck. The code draws it 18% larger for chunky proportions. |
+| `upper-arm.webp` | 76×44 | (20, 22), the shoulder | 48 | Shoulder plate and upper arm |
+| `fore-arm.webp` | 88×44 | (16, 22), the elbow | 48 | Bracer and fist. The fist centre sits at the end of the bone. |
+| `thigh.webp` | 88×48 | (20, 24), the hip joint | 60 | Thigh |
+| `shin.webp` | 84×44 | (16, 22), the knee | 60 | Knee cap and greave |
+| `foot.webp` | 80×38 | (24, 12), the ankle | none | Boot. The sole touches y = 32 px (20 px below the ankle). Always drawn level. |
+| `sword.webp` | 404×96 | (88, 48), the grip under the front hand | none | Pommel at the left, grip, wing guard, blade pointing right. The tip sits at about x = 398. |
+| `cape.webp` | 104×244 | (48, 16), the top centre where it attaches | none | Hangs straight down. The code swings it back as he moves. |
 
-Optional, recommended: separate layers for parallax and depth:
+**How to check:**
+1. In `src/rig.ts`, set `export const rigArt = 'webp'`.
+2. Open **`/rig-sheet.html`** on the dev server. It draws every part at 3× with its canvas (yellow), pivot (red dot) and bone (cyan line). Each joint must sit on its red dot, each limb must follow its cyan line, and every caption must say `loaded` with the spec size.
+3. Play the game. Check idle, walk in every direction, and each skill several times. Look for gaps at the elbows and knees, a sword that doesn't sit in the hands, and parts that look misaligned in any pose.
 
-- `bg-sky.webp` (sky and moon, can be wider for slow parallax)
-- `bg-far.webp` (distant ruins)
-- `bg-floor.webp` (courtyard)
-- `fg-pillars.webp` (left and right pillar columns with transparency, drawn *in front of* characters)
+If a part truly needs a different canvas, change its `w`, `h`, `px` and `py` in `rigParts` (`src/rig.ts`), in rig units (px ÷ 2). **Never change `bone`.** Say so in the report.
 
-If you make layers, replace `drawBackground()` with a stack of images: sky, far, floor, then the foreground layer at a depth above 2000.
+## Task 2: training dummy (same style)
 
-Once the new background is in, delete the crop-and-stretch code in `drawBackground()`. The function should just draw the image (or layers).
+Repaint the existing dummy frames in the chunky style:
+- Same names and canvas: `dummy-idle-0..3`, `dummy-hit-0..2`, `dummy-down-0..3`.
+- Each canvas is 384×512 with the floor line at y = 480.
+- Keep the concept: straw body, helmet, red-and-white target on the chest, wooden post.
 
-## Task 2: character frames for Whitebrand (biggest quality problem)
+## Task 3: background (same style)
 
-**What's wrong now** (see `tools/contact_sheet.py` output):
+Repaint `public/art/arena.webp` at 2560×1408 in the bold style, with clear outlines and flat cel-shaded shapes:
+- Keep the camera: the back edge of the walkable floor at y = 720 px (logical 360) and the floor below it.
+- Keep the setting: ruined gothic court and eclipse moon.
+- **Floor:** varied, slightly worn flagstones with cracks and moss, and a faint lighter path. The current floor is a flat repeated grid that looks empty.
+- **Edges:** props along the side and back edges (rubble, braziers, broken columns), but none inside the walkable floor.
+- **HUD zones:** keep the top-left (about 1400×460 px) and top-right (about 760×300 px) regions calm.
 
-- The frames were generated one at a time, so the character's size, proportions and canvas differ frame to frame.
-- The sword flips sides: forward in `idle`, backward in all `stride` frames, forward again in attacks. Every transition pops.
-- Attacks have only 4 poses each, and the walk frames barely differ, so walking looks like sliding.
+## Task 4: effects and UI (same style)
 
-**Rules for every frame:**
-
-1. **Fixed canvas:** 512×512 px for every frame, transparent.
-2. **Fixed floor line:** the soles of the planted foot (or feet) touch y = 480 in every frame.
-3. **Fixed body position:** the pelvis is horizontally centred at x = 256 in neutral poses. In lunges the body may move, but never re-centre a frame to fit the canvas.
-4. **Fixed scale:** a neutral standing pose is 400 px from soles to the top of the hair. Never rescale a frame to fill the canvas.
-5. **Facing right**, greatsword in the **right hand**. In idle and walk the blade rests forward and low, the same way in every frame.
-6. **Same design in every frame:** hair shape, tattoos, armour pieces and the cape attached at the shoulders.
-
-**How to generate:** make each animation as **one sprite-sheet image in a single generation** (a horizontal strip of N cells, each 512×512), using the current `idle.webp` as the reference image. Frames generated together stay consistent; frames generated separately drift. Then slice the strip into `name-0.webp`, `name-1.webp`, and so on.
-
-**Animations and frame counts:**
-
-| Animation | Files | Frames | Notes |
-| --- | --- | --- | --- |
-| Idle | `idle-0..5` | 6 | Breathing loop. Shoulders rise and fall about 4 px, cape and hair sway. Must loop seamlessly. |
-| Walk | `stride-0..7` | 8 | Classic walk cycle: contact, down, passing, up, for each leg. Clear leg separation. Arms and sword swing slightly. Must loop. |
-| Quick Slash | `quick-0..5` | 6 | Anticipation, wind-up, smear, contact, follow-through, recover |
-| Guard Break | `guard-0..5` | 6 | Crouch, coil, lunge-thrust (smear), contact, hold, recover |
-| Pommel Strike | `pommel-0..5` | 6 | Step in, pull, hilt jab (smear), contact, push-off, recover |
-| Cleave | `cleave-0..7` | 8 | Big overhead: crouch, raise, peak (hold), downward smear, impact, ground stick, pull out, recover |
-| Hit react (new) | `hurt-0..2` | 3 | For later, when enemies fight back |
-
-**Smear frames:** in the fastest frame of each swing, draw the blade as a stretched, motion-blurred arc in the skill's colour: Quick #74eee5, Guard #eea1fa, Pommel #ffd17a, Cleave #ff9370. This one frame does most of the work of making a swing feel fast and smooth.
-
-**The cape:** drop the separate `cape-back`/`cape-front` overlays and paint the cape into each frame. If you do, remove the cape code from `src/main.ts`: the `capeBack`/`capeFront` objects and the cape block in `update()`.
-
-## Task 3: training dummy
-
-Same canvas rules, with a 384×512 canvas, floor line at y = 480, and about 300 px tall:
-
-- `dummy-idle-0..3`: a slight sway loop
-- `dummy-hit-0..2`: jolt back, wobble, settle
-- `dummy-down-0..3`: topples over (replaces the current fade-and-tilt)
-
-## Task 4: UI art (original, consistent set)
-
-- **Portraits:** `portrait-player.webp` and `portrait-dummy.webp`, 256×256, head and shoulders, painted for a circular crop with a plain dark backdrop.
-- **Skill icons:** `icon-0..3.webp`, 128×128. Keep the current concepts, but redraw them as one family with the same framing, lighting and border treatment. They should read at 48 px.
-- **Menu icons** for the bottom-right menu: sound, reset, help, plus future inventory, quests, map and settings. Use 64×64 WebP or SVG in one style, light glyphs on transparent. They currently use inline SVG strokes in `index.html`; swap in `<img>` tags.
-- **Optional frame textures:** a 9-slice panel frame (`ui-panel.webp`) and a hotbar slot frame (`ui-slot.webp`), in gothic metal and leather, to replace the flat CSS borders in `.unit`, `.skill`, `.menu-button` and `.objective dl div`.
-
-## Task 5: effects
-
-Each effect is a sprite strip, 6 frames per strip, 512×512 per frame, on transparent:
-
-- **Slash arcs:** `fx-slash-0..3`, one per skill in its colour, a crescent arc that sweeps and dissipates. This replaces the static `impact-*` images.
-- **Hit spark:** `fx-hit-0..5`, a generic white-gold burst.
-- **Status loops:** `fx-stun-0..5` (stars orbiting a head) and `fx-guardbreak-0..5` (cracked violet shield) replace `stun-halo` and `guard-mark`.
-- **Footstep dust:** `fx-dust-0..3`, small, for walking.
-
-## Code changes after the assets land
-
-Keep them small; Claude does the deeper tuning next round.
-
-1. **Anchors.** With fixed canvases, every frame in `src/sprites.ts` can use `x: 0.5, y: 480/512 = 0.9375` and one shared scale (so a standing character is about 200 px tall at the front: `scale ≈ 200 / 400 / charScale`). Then run `python tools/align_frames.py` to fine-tune heads, and `python tools/contact_sheet.py` to check.
-2. **More frames per attack.** `attackFrame()` in `src/choreography.ts` assumes exactly 4 poses. Change `poses` and `lean` to arrays of any length: place one pose per equal slice of the timeline (wind-up frames inside `windup`, the rest inside `recovery`) and one `lean` keyframe at the centre of each pose. Keep the smooth keyframe glide, since that is what stops the head jumping.
-3. **Idle loop.** Cycle `idle-0..5` at about 8 fps and remove the sine bob in `update()`.
-4. **Effects as animations.** Use Phaser spritesheet animations for `fx-*` instead of tweening a single image.
+- **Effects:**
+  - Repaint `fx-hit-0..5`, `fx-stun-0..5` and `fx-guardbreak-0..5` in the chunky style, keeping their names and their 512×512 frames.
+  - Sword trails are now drawn by code, so don't make slash sprites.
+- **Portraits:** repaint `portrait-player.webp` (the new chunky Whitebrand) and `portrait-dummy.webp`. Each is 256×256, head and shoulders, for a circular crop.
+- **Icons:** restyle `icon-0..3.webp` (128×128) and the `menu-*.webp` icons so they share the same outline weight and palette.
 
 ## Done means
 
-- [x] `npm run build` passes with no TypeScript errors
-- [x] `python tools/contact_sheet.py` shows every row with feet on the floor line, the same character size and the sword on the same side
-- [x] Walked the full floor front to back and side to side and checked the start/stop transitions. The generated loop still has minor pose-to-pose silhouette drift.
-- [x] Each skill fired 5 times: no head jump between poses, the smear frame visible
-- [x] HUD panels don't cover anything important in the background
-- [x] No art, icon or name copied from another game
+- [ ] `npm run build` passes
+- [ ] `/rig-sheet.html` shows every part loaded at the spec size, with joints on the red dots
+- [ ] In game, there are no gaps at the joints in any pose, the hands stay on the grip, and he reads clearly at the back of the floor
+- [ ] Everything (character, dummy, background, effects, icons) looks like one game
+- [ ] No art, icon or name copied from another game
 
 ## Report back (fill this in for Claude)
 
-### Delivered assets
-
-| Task | Files in `public/art/` |
-| --- | --- |
-| 1. Room | `arena.webp` (2560×1408), framed so the back edge of the paving sits at logical y=360 |
-| 2. Whitebrand | `idle-0..5.webp`, `stride-0..7.webp`, `quick-0..5.webp`, `guard-0..5.webp`, `pommel-0..5.webp`, `cleave-0..7.webp`, `hurt-0..2.webp` (43 transparent 512×512 frames) |
-| 3. Dummy | `dummy-idle-0..3.webp`, `dummy-hit-0..2.webp`, `dummy-down-0..3.webp` (11 transparent 384×512 frames) |
-| 4. HUD | `portrait-player.webp`, `portrait-dummy.webp`, `icon-0..3.webp`, and `menu-{sound,sound-muted,reset,help,inventory,quests,map,settings}.webp` |
-| 5. Effects | `fx-slash-0..3.webp` (four six-frame strips), `fx-hit-0..5.webp`, `fx-stun-0..5.webp`, `fx-guardbreak-0..5.webp`, `fx-dust-0..3.webp` |
-
-The room uses one continuous image. I skipped the optional parallax layers and 9-slice HUD textures. The hurt and footstep sprites are delivered for the later enemy and contact-sync work. The inventory, quest, map, and settings glyphs are ready when their menus are implemented. The base `idle.webp` and `dummy.webp` remain as art references.
-
-### Code changes
-
-- `src/main.ts` draws the courtyard at canvas size. The walkable floor is y=410–672. A 400 px standing source pose renders at 200 px in front and 144 px at the back.
-- `src/choreography.ts` divides windup and recovery into equal pose slices on either side of contact. Smoothstep interpolates between lean keys at the pose centers. `src/skills.ts` has no changes.
-- The warrior uses an eight-fps idle loop and baked shoulder ribbons. The dummy uses separate idle, hit, and knockdown frames. Phaser plays the slash strips, the separate spark frames, and the looping guard and stun sequences. On narrow screens the portrait cards move above the playfield to keep the eclipse visible.
-- The contact sheet uses each sprite's y anchor and includes the dummy. The anchor pass uses the neutral hair position as its reference.
-
-### QA and art notes
-
-- Each delivered Whitebrand animation comes from one generated horizontal strip. The background and strips were normalized to their exact output dimensions. The strips needed some registration and projection cleanup. The longest overhead blade and trail were foreshortened above the head to fit the fixed canvas.
-- The contact sheet showed a consistent facing direction and sword side. There is minor silhouette drift across different generated strips. The thin shoulder ribbons and the Pommel Strike's compact gold smear are subtler than Cleave's arc.
-- Chromium completed keyboard and pointer traversal across the room. Five casts of each skill rendered all of their attack poses, including each smear, and all six slash cels. I verified the four dummy topple frames, respawn, and both sound icons. WebGL and reduced-motion touch smoke checks also passed.
-- Contact sheet: `contact-sheet.png` in the repo root, generated locally and gitignored. Run `python tools/align_frames.py` then `python tools/contact_sheet.py` to recreate it.
+- Files delivered, and any skipped with the reason:
+- Any `rigParts` size changes:
+- Poses where a part looked wrong (which skill, which moment):
+- Screenshot paths:
 
 ## Planned for Claude's next round (don't start these)
 
-- Retune `lean`, hit-stop and knockback once the new frames are in
-- Enemy that fights back: hit reacts, player HP and MP use
-- Auto-attack on a target, as in classic browser MMOs
-- Room exits at the floor edges, leading to more rooms
-- Footstep dust and sounds synced to walk-cycle contact frames
+- Retune poses and timing against the painted parts
+- Hit reactions with the `hurt` pose, an enemy that fights back, player HP and MP use
+- Auto-attack, room exits, footstep dust synced to the walk cycle
