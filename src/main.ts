@@ -9,12 +9,12 @@ const width = 1280
 const height = 704
 // Camera: a high, pulled-back view. The background's horizon sits at `horizon` and the floor below it
 // is the walkable area. Feet stay between floorTop and floorBottom; further back is drawn smaller and behind.
-const horizon = 416
-const floorTop = 470
+const horizon = 360
+const floorTop = horizon + 50
 const floorBottom = 672
 const minX = 70
 const maxX = 1210
-const charScale = .6 // character size at the front of the floor, relative to the source art
+const charScale = .5 // character size at the front of the floor, relative to the source art
 const farScale = .72 // extra shrink at the back of the floor
 const runSpeed = .24 // px per ms across the floor
 const strideLength = 22 // character-sized px walked per walk-cycle frame
@@ -506,25 +506,8 @@ class Arena extends Phaser.Scene {
     })
   }
 
-  /**
-   * Interim background: the arena art is framed for a low camera with a thin strip of floor, so the
-   * scenery is cropped and the floor stretched downward to fake a high, pulled-back camera. Replace
-   * with a background painted for this camera (see docs/CODEX_HANDOVER.md).
-   */
   private drawBackground() {
-    const source = this.textures.get('arena').getSourceImage()
-    const scale = width / source.width
-    const floorLine = source.height * 690 / 900 // where the floor starts in the source art
-    const skyTop = floorLine - horizon / scale
-    this.add.image(0, -skyTop * scale, 'arena').setOrigin(0).setScale(scale)
-      .setCrop(0, skyTop, source.width, floorLine - skyTop)
-    const floorScaleY = (height - horizon) / (source.height - floorLine)
-    this.add.image(0, horizon - floorLine * floorScaleY, 'arena').setOrigin(0).setScale(scale, floorScaleY)
-      .setCrop(0, floorLine, source.width, source.height - floorLine)
-    const haze = this.add.graphics()
-    haze.fillGradientStyle(0x3a4a6a, 0x3a4a6a, 0x131217, 0x131217, .5, .5, 0, 0)
-    haze.fillRect(0, horizon - 6, width, 70)
-    this.add.rectangle(0, 0, width, height, 0x131217, .12).setOrigin(0)
+    this.add.image(0, 0, 'arena').setOrigin(0).setDisplaySize(width, height)
   }
 
   private nameLabel(text: string, fill: string) {
