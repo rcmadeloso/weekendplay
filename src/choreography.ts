@@ -5,9 +5,6 @@ type Impact = {
   width: number
   height: number
   offset: number
-  travelX: number
-  travelY: number
-  stretch: number
   duration: number
 }
 
@@ -28,22 +25,22 @@ export const choreography = [
   {
     poses: ['quick-0', 'quick-1', 'quick-2', 'quick-3', 'quick-4', 'quick-5'],
     lean: [5, 2, -8, -20, -57, -36], contact: 3, recoil: .06, knockback: 7, hitstop: 45, shake: [70, .0012],
-    impact: { width: 186, height: 117, offset: -39, travelX: 33, travelY: -63, stretch: 1.14, duration: 245 },
+    impact: { width: 186, height: 177, offset: -39, duration: 245 },
   },
   {
     poses: ['guard-0', 'guard-1', 'guard-2', 'guard-3', 'guard-4', 'guard-5'],
     lean: [-33, -55, 6, 38, 69, 25], contact: 3, recoil: .14, knockback: 12, hitstop: 70, shake: [90, .002],
-    impact: { width: 155, height: 142, offset: -2, travelX: 15, travelY: 0, stretch: 1.65, duration: 490 },
+    impact: { width: 155, height: 195, offset: -2, duration: 490 },
   },
   {
     poses: ['pommel-0', 'pommel-1', 'pommel-2', 'pommel-3', 'pommel-4', 'pommel-5'],
     lean: [10, 18, 21, 24, 18, 13], contact: 3, recoil: .22, knockback: 9, hitstop: 65, shake: [90, .0018],
-    impact: { width: 104, height: 168, offset: -12, travelX: 0, travelY: -10, stretch: 1.44, duration: 325 },
+    impact: { width: 104, height: 195, offset: -12, duration: 325 },
   },
   {
     poses: ['cleave-0', 'cleave-1', 'cleave-2', 'cleave-3', 'cleave-4', 'cleave-5', 'cleave-6', 'cleave-7'],
     lean: [-1, -1, -1, 22, 55, 49, 42, 11], contact: 4, recoil: .27, knockback: 18, hitstop: 95, shake: [150, .0045],
-    impact: { width: 378, height: 132, offset: -55, travelX: 64, travelY: 68, stretch: 1.15, duration: 510 },
+    impact: { width: 378, height: 132, offset: -55, duration: 510 },
   },
 ] as const satisfies readonly Choreography[]
 

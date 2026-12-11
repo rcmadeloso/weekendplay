@@ -25,6 +25,9 @@ const startDummy = { x: 820, y: 575 }
 const dummyFloor = 480 / 512
 const dummyHeight = 300
 const dummyFrameCounts = { idle: 4, hit: 3, down: 4 } as const
+const fxFrameSize = 512
+const fxFrameCount = 6
+const splitEffects = ['fx-hit', 'fx-guardbreak', 'fx-stun'] as const
 const maxHp = 600
 const respawnDelay = 1900
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -71,8 +74,8 @@ class Arena extends Phaser.Scene {
   private dummyShadow!: Phaser.GameObjects.Ellipse
   private marker!: Phaser.GameObjects.Ellipse
   private playerShadow!: Phaser.GameObjects.Ellipse
-  private guardMark!: Phaser.GameObjects.Image
-  private stunHalo!: Phaser.GameObjects.Image
+  private guardMark!: Phaser.GameObjects.Sprite
+  private stunHalo!: Phaser.GameObjects.Sprite
   private playerName!: Phaser.GameObjects.Text
   private dummyName!: Phaser.GameObjects.Text
   private dummyZone!: Phaser.GameObjects.Zone
@@ -120,22 +123,31 @@ class Arena extends Phaser.Scene {
       }
     }
     for (const pose of Object.keys(sprites)) this.load.image(pose, art(pose + '.webp'))
-    for (const id of skillIds) this.load.image('impact-' + id, art('impact-' + id + '.webp'))
-    for (const key of ['slash-glint', 'guard-mark', 'stun-halo', 'cleave-dust']) this.load.image(key, art(key + '.webp'))
+    for (const id of skillIds) {
+      const key = 'fx-slash-' + id
+      this.load.spritesheet(key, art(key + '.webp'), { frameWidth: fxFrameSize, frameHeight: fxFrameSize })
+    }
+    for (const effect of splitEffects) {
+      for (let i = 0; i < fxFrameCount; i++) {
+        const key = effect + '-' + i
+        this.load.image(key, art(key + '.webp'))
+      }
+    }
   }
 
   create() {
     if (this.assetFailure) return
 
     this.drawBackground()
+    this.createEffectAnimations()
     this.playerShadow = this.add.ellipse(0, 0, 166, 25, 0x0c0b0e, .63).setDepth(1)
     this.dummyShadow = this.add.ellipse(0, 0, 125, 22, 0x0c0b0e, .6).setDepth(1)
     this.marker = this.add.ellipse(0, 0, 126, 30).setStrokeStyle(2, 0xffd3a1, .9).setDepth(1)
     this.ghost = this.add.image(0, 0, idleCycle[0]).setAlpha(0)
     this.warrior = this.add.image(0, 0, idleCycle[0])
     this.dummy = this.add.image(0, 0, 'dummy-idle-0').setOrigin(.5, dummyFloor)
-    this.guardMark = this.add.image(0, 0, 'guard-mark').setDepth(1000).setVisible(false)
-    this.stunHalo = this.add.image(0, 0, 'stun-halo').setDepth(1000).setVisible(false)
+    this.guardMark = this.add.sprite(0, 0, 'fx-guardbreak-0').setDepth(1000).setVisible(false)
+    this.stunHalo = this.add.sprite(0, 0, 'fx-stun-0').setDepth(1000).setVisible(false)
     this.playerName = this.nameLabel('Whitebrand', '#f3ead8')
     this.dummyName = this.nameLabel('Training Dummy', '#ff9a8a')
 
@@ -209,12 +221,6 @@ class Arena extends Phaser.Scene {
     this.attack = { id, elapsed: 0, hit: false }
     this.readyAt[id] = now + skill.cooldown
     this.say(skill.name)
-    if (id === 0) {
-      const s = depthScale(this.y)
-      this.animateEffect('slash-glint', this.x + 73 * s * this.facing, this.y - 190 * s, 111 * s, 145, {
-        x: this.x + 103 * s * this.facing, y: this.y - 225 * s,
-      })
-    }
   }
 
   reset() {
@@ -349,12 +355,10 @@ class Arena extends Phaser.Scene {
       .setFlipX(state !== 'idle' && this.hitDirection < 0).setRotation(shift).setDepth(this.dummyY)
     if (hitAge < 70) this.dummy.setTintFill(0xfff1e0)
     else this.dummy.clearTint()
-    this.guardMark.setVisible(Boolean(this.hp && now < this.breakUntil))
-      .setAlpha(reducedMotion ? .78 : .66 + .18 * Math.sin(now / 150))
-      .setPosition(this.dummyX + knock, this.dummyY - 195 * s).setScale(70 * s / this.guardMark.width)
-    this.stunHalo.setVisible(Boolean(this.hp && now < this.stunUntil))
-      .setPosition(this.dummyX + (reducedMotion ? 0 : Math.sin(now / 105) * 9 * s), this.dummyY - 309 * s)
-      .setScale(105 * s / this.stunHalo.width)
+    this.updateStatusEffect(this.guardMark, 'fx-guardbreak', this.hp > 0 && now < this.breakUntil,
+      this.dummyX + knock, this.dummyY - 195 * s, 90 * s)
+    this.updateStatusEffect(this.stunHalo, 'fx-stun', this.hp > 0 && now < this.stunUntil,
+      this.dummyX, this.dummyY - 310 * s, 130 * s)
     this.dummyName.setPosition(this.dummyX, this.dummyY - 332 * s).setVisible(this.hp > 0).setDepth(1002 + this.dummyY / 1000)
     const targetLabel = !this.hp ? 'Defeated' : [
       now < this.breakUntil && 'Guard broken',
@@ -467,12 +471,8 @@ class Arena extends Phaser.Scene {
     const effect = choreography[id].impact
     const x = this.dummyX + effect.offset * s * this.facing
     const y = this.dummyY - effect.height * s
-    this.animateEffect('impact-' + id, x, y, effect.width * s, effect.duration, {
-      x: x + effect.travelX * s * this.facing, y: y + effect.travelY * s, stretch: effect.stretch,
-    })
-    if (id === 3) {
-      this.animateEffect('cleave-dust', this.dummyX, this.dummyY - 15 * s, 285 * s, 690, { stretch: 1.55 })
-    }
+    this.playEffect('fx-slash-' + id, x, y, effect.width * s, true)
+    this.playEffect('fx-hit', this.dummyX, this.dummyY - 195 * s, 95 * s)
     const number = this.add.text(this.dummyX + 25 * s, this.dummyY - 150 * s, String(damage), {
       fontFamily: 'Georgia', fontStyle: 'bold', fontSize: id === 3 ? '38px' : '30px',
       color: boosted ? '#ffe4ab' : skills[id].accent, stroke: '#151215', strokeThickness: 6,
@@ -485,24 +485,49 @@ class Arena extends Phaser.Scene {
     })
   }
 
-  private animateEffect(
-    texture: string, x: number, y: number, width: number, duration: number,
-    end: { x?: number; y?: number; stretch?: number },
-  ) {
-    const image = this.add.image(x, y, texture).setDepth(2000).setFlipX(this.facing < 0)
-    const scale = width / image.width
-    image.setScale(scale)
-    this.effects.add(image)
-    this.tweens.add({
-      targets: image,
-      x: reducedMotion ? x : end.x ?? x,
-      y: reducedMotion ? y : end.y ?? y,
-      scale: reducedMotion ? scale : scale * (end.stretch ?? 1),
-      alpha: 0,
-      duration: reducedMotion ? Math.min(220, duration) : duration,
-      ease: 'Sine.easeIn',
-      onComplete: () => { this.effects.delete(image); image.destroy() },
-    })
+  private createEffectAnimations() {
+    for (const id of skillIds) {
+      const key = 'fx-slash-' + id
+      this.anims.create({
+        key, frames: this.anims.generateFrameNumbers(key, { start: 0, end: fxFrameCount - 1 }),
+        duration: choreography[id].impact.duration,
+      })
+    }
+    for (const effect of splitEffects) {
+      const loop = effect !== 'fx-hit'
+      this.anims.create({
+        key: effect,
+        frames: Array.from({ length: fxFrameCount }, (_, frame) => ({ key: effect + '-' + frame })),
+        frameRate: loop ? 9 : 26, repeat: loop ? -1 : 0,
+      })
+    }
+  }
+
+  private playEffect(key: string, x: number, y: number, width: number, sheet = false) {
+    const texture = sheet ? key : key + '-0'
+    const sprite = this.add.sprite(x, y, texture, sheet ? 0 : undefined)
+      .setDepth(2000).setFlipX(sheet && this.facing < 0).setScale(width / (fxFrameSize * .8))
+    this.effects.add(sprite)
+    const dispose = () => {
+      if (this.effects.delete(sprite)) sprite.destroy()
+    }
+    if (reducedMotion) {
+      sprite.setTexture(sheet ? key : key + '-2', sheet ? 2 : undefined)
+      this.time.delayedCall(170, dispose)
+    } else {
+      sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, dispose).play(key)
+    }
+  }
+
+  private updateStatusEffect(sprite: Phaser.GameObjects.Sprite, key: string, visible: boolean,
+    x: number, y: number, width: number) {
+    sprite.setVisible(visible)
+    if (!visible) {
+      if (sprite.anims.isPlaying) sprite.stop()
+      return
+    }
+    if (!reducedMotion && !sprite.anims.isPlaying) sprite.play(key)
+    sprite.setPosition(x, y).setScale(width / (fxFrameSize * .8))
   }
 
   private drawBackground() {
