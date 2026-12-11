@@ -82,6 +82,9 @@ kbd { display: inline-block; min-width: 16px; padding: 0 3px; border: 1px solid 
   .topbar { min-height: 58px; }
   .wordmark { font-size: 13px; gap: 6px; }
   .crest { width: 21px; height: 24px; }
+  .stage { display: flex; flex-direction: column; aspect-ratio: auto; }
+  #game { position: relative; inset: auto; aspect-ratio: 16 / 8.8; }
+  .hud { position: static; order: -1; justify-content: space-between; background: #18151c; }
   .unit { width: 46%; padding: 3px 5px 3px 3px; gap: 4px; }
   .level { display: none; }
   .combat-panel { grid-template-columns: 1fr; padding: 8px; }

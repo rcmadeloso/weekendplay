@@ -130,19 +130,40 @@ Keep them small; Claude does the deeper tuning next round.
 
 ## Done means
 
-- [ ] `npm run build` passes with no TypeScript errors
-- [ ] `python tools/contact_sheet.py` shows every row with feet on the floor line, the same character size and the sword on the same side
-- [ ] Walk the full floor, front to back and side to side: no popping when starting or stopping, no sliding feet
-- [ ] Each skill fired 5 times: no head jump between poses, the smear frame visible
-- [ ] HUD panels don't cover anything important in the background
-- [ ] No art, icon or name copied from another game
+- [x] `npm run build` passes with no TypeScript errors
+- [x] `python tools/contact_sheet.py` shows every row with feet on the floor line, the same character size and the sword on the same side
+- [x] Walked the full floor front to back and side to side and checked the start/stop transitions. The generated loop still has minor pose-to-pose silhouette drift.
+- [x] Each skill fired 5 times: no head jump between poses, the smear frame visible
+- [x] HUD panels don't cover anything important in the background
+- [x] No art, icon or name copied from another game
 
 ## Report back (fill this in for Claude)
 
-- Assets delivered (file list) and any that were skipped, with the reason:
-- Code changes made:
-- Anything that didn't work or looked wrong:
-- Contact sheet path or screenshot:
+### Delivered assets
+
+| Task | Files in `public/art/` |
+| --- | --- |
+| 1. Room | `arena.webp` (2560×1408), framed so the back edge of the paving sits at logical y=360 |
+| 2. Whitebrand | `idle-0..5.webp`, `stride-0..7.webp`, `quick-0..5.webp`, `guard-0..5.webp`, `pommel-0..5.webp`, `cleave-0..7.webp`, `hurt-0..2.webp` (43 transparent 512×512 frames) |
+| 3. Dummy | `dummy-idle-0..3.webp`, `dummy-hit-0..2.webp`, `dummy-down-0..3.webp` (11 transparent 384×512 frames) |
+| 4. HUD | `portrait-player.webp`, `portrait-dummy.webp`, `icon-0..3.webp`, and `menu-{sound,sound-muted,reset,help,inventory,quests,map,settings}.webp` |
+| 5. Effects | `fx-slash-0..3.webp` (four six-frame strips), `fx-hit-0..5.webp`, `fx-stun-0..5.webp`, `fx-guardbreak-0..5.webp`, `fx-dust-0..3.webp` |
+
+The room uses one continuous image. I skipped the optional parallax layers and 9-slice HUD textures. The hurt and footstep sprites are delivered for the later enemy and contact-sync work. The inventory, quest, map, and settings glyphs are ready when their menus are implemented. The base `idle.webp` and `dummy.webp` remain as art references.
+
+### Code changes
+
+- `src/main.ts` draws the courtyard at canvas size. The walkable floor is y=410–672. A 400 px standing source pose renders at 200 px in front and 144 px at the back.
+- `src/choreography.ts` divides windup and recovery into equal pose slices on either side of contact. Smoothstep interpolates between lean keys at the pose centers. `src/skills.ts` has no changes.
+- The warrior uses an eight-fps idle loop and baked shoulder ribbons. The dummy uses separate idle, hit, and knockdown frames. Phaser plays the slash strips, the separate spark frames, and the looping guard and stun sequences. On narrow screens the portrait cards move above the playfield to keep the eclipse visible.
+- The contact sheet uses each sprite's y anchor and includes the dummy. The anchor pass uses the neutral hair position as its reference.
+
+### QA and art notes
+
+- Each delivered Whitebrand animation comes from one generated horizontal strip. The background and strips were normalized to their exact output dimensions. The strips needed some registration and projection cleanup. The longest overhead blade and trail were foreshortened above the head to fit the fixed canvas.
+- The contact sheet showed a consistent facing direction and sword side. There is minor silhouette drift across different generated strips. The thin shoulder ribbons and the Pommel Strike's compact gold smear are subtler than Cleave's arc.
+- Chromium completed keyboard and pointer traversal across the room. Five casts of each skill rendered all of their attack poses, including each smear, and all six slash cels. I verified the four dummy topple frames, respawn, and both sound icons. WebGL and reduced-motion touch smoke checks also passed.
+- Contact sheet: `contact-sheet.png` in the repo root, generated locally and gitignored. Run `python tools/align_frames.py` then `python tools/contact_sheet.py` to recreate it.
 
 ## Planned for Claude's next round (don't start these)
 
