@@ -43,6 +43,7 @@ const hp = element('hp')
 const health = element('health')
 const target = element<HTMLButtonElement>('target')
 const sound = element<HTMLButtonElement>('sound')
+const soundIcon = sound.querySelector<HTMLImageElement>('img')!
 const targetState = element('target-state')
 const audio = new CombatAudio()
 const buttons = skillIds.map(id => {
@@ -571,6 +572,7 @@ element('reset').addEventListener('click', () => arena.reset())
 target.addEventListener('click', () => arena.toggleTarget())
 sound.addEventListener('click', () => {
   const enabled = audio.toggle()
+  soundIcon.src = art(enabled ? 'menu-sound.webp' : 'menu-sound-muted.webp')
   sound.title = enabled ? 'Sound on' : 'Sound off'
   sound.setAttribute('aria-pressed', String(enabled))
 })
