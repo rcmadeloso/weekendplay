@@ -17,12 +17,12 @@ const maxX = 1210
 const charScale = .5 // character size at the front of the floor, relative to the source art
 const farScale = .72 // extra shrink at the back of the floor
 const runSpeed = .24 // px per ms across the floor
-const rigSize = 1 // rig units to screen px at the front of the floor
+const rigSize = 1.15 // rig units to screen px at the front of the floor
 const blendTime = 120 // ms to blend between idle, walking and attacking
 const trailLife = 110 // ms a sword-trail sample stays visible
 const depthSpeed = .62 // moving in or out of the screen is slower than moving sideways
 const laneReach = 30 // how far apart in depth two fighters can be and still hit
-const reachScale = 1.4 // skill ranges in src/skills.ts are in old sprite units; the rig's greatsword reaches further
+const reachScale = 1.6 // skill ranges in src/skills.ts are in old sprite units; the rig's greatsword reaches further
 const startPlayer = { x: 330, y: 610 }
 const startDummy = { x: 820, y: 575 }
 const dummyFloor = 480 / 512
@@ -315,7 +315,7 @@ class Arena extends Phaser.Scene {
     this.rig.container.setPosition(this.x, this.y).setScale(rs * squashX * this.facing, rs * squashY).setDepth(this.y)
     this.drawTrail(now)
 
-    this.playerName.setPosition(this.x, this.y - 206 * rs).setDepth(1002 + this.y / 1000)
+    this.playerName.setPosition(this.x, this.y - 200 * rs).setDepth(1002 + this.y / 1000)
     this.playerShadow.setPosition(this.x + this.facing * this.pose.hipX * rs, this.y - 3).setScale(depthScale(this.y))
 
     this.updateDummy(now)

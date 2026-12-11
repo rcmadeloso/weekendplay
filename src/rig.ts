@@ -51,7 +51,7 @@ export const rigResolution = 2
 export const rigArt: 'svg' | 'webp' = 'webp'
 
 // Joint positions on the torso, relative to the hip pivot, before the torso lean is applied.
-const neck = [0, -56] as const
+const neck = [0, -49] as const // the head part's painted neck overlaps the collar
 const shoulderFront = [4, -50] as const
 const shoulderBack = [-6, -50] as const
 const hipFront = [4, -2] as const
@@ -60,10 +60,10 @@ const capeAnchor = [-8, -52] as const
 const ankleHeight = 10
 const backHandGap = 12 // the rear hand holds the grip this far below the front hand
 const backTint = 0x9c9ab8 // far-side limbs are shaded darker
-const headScale = 1.18 // chunky proportions: the head is drawn larger than the body's scale
+const headScale = 1.25 // chunky proportions: the head is drawn larger than the body's scale
 
 export const restPose: RigPose = {
-  hipX: 0, hipY: -64, torso: 6, head: -2, gripX: 24, gripY: -66, sword: 18,
+  hipX: 0, hipY: -64, torso: 6, head: -2, gripX: 24, gripY: -74, sword: 18,
   footFX: 16, footFY: 0, footBX: -16, footBY: 0, cape: 14,
 }
 
@@ -193,11 +193,11 @@ export function walkPose(phase: number): RigPose {
   return {
     ...restPose,
     hipX: 2,
-    hipY: restPose.hipY + 2.5 * Math.cos(2 * phase) - 1,
+    hipY: restPose.hipY + 2.5 * Math.cos(2 * phase) + .5,
     torso: 11 + Math.cos(2 * phase),
     head: -5,
     gripX: 22,
-    gripY: -64 + 2.5 * Math.cos(2 * phase) + 2 * Math.sin(phase),
+    gripY: -73 + 2.5 * Math.cos(2 * phase) + 2 * Math.sin(phase),
     sword: 14 + 3 * Math.sin(phase),
     footFX: 2 + stepReach * Math.cos(phase),
     footFY: lift(phase),
