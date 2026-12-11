@@ -48,7 +48,7 @@ export const rigResolution = 2
  * File format of public/art/rig/<part>.*: 'svg' for the vector placeholders (drawn in rig units and
  * rasterized at rigResolution), 'webp' for painted parts (already at rigResolution × the spec size).
  */
-export const rigArt: 'svg' | 'webp' = 'svg'
+export const rigArt: 'svg' | 'webp' = 'webp'
 
 // Joint positions on the torso, relative to the hip pivot, before the torso lean is applied.
 const neck = [0, -56] as const
