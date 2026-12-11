@@ -1,4 +1,4 @@
-"""Contact sheet of every character frame listed in src/sprites.ts, grouped by animation.
+"""Contact sheet of Whitebrand and available dummy frames, grouped by animation.
 
     python tools/contact_sheet.py [out.png]
 
@@ -19,6 +19,11 @@ frames = re.findall(r'"([\w-]+)": \{\s*"x": ([\d.]+),\s*"y": ([\d.]+),\s*"scale"
 rows: dict[str, list] = {}
 for name, x, y, scale in frames:
     rows.setdefault(name.split('-')[0], []).append((name, float(x), float(y), float(scale)))
+
+for group in ('dummy-idle', 'dummy-hit', 'dummy-down'):
+    images = sorted((root / 'public' / 'art').glob(f'{group}-*.webp'))
+    if images:
+        rows[group] = [(image.stem, .5, 480 / 512, 1) for image in images]
 
 cell_w, cell_h, floor = 300, 300, 270
 sheet = Image.new('RGB', (cell_w * max(len(r) for r in rows.values()), cell_h * len(rows)), (40, 40, 48))

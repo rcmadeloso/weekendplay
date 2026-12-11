@@ -22,6 +22,9 @@ const depthSpeed = .62 // moving in or out of the screen is slower than moving s
 const laneReach = 30 // how far apart in depth two fighters can be and still hit
 const startPlayer = { x: 330, y: 610 }
 const startDummy = { x: 820, y: 575 }
+const dummyFloor = 480 / 512
+const dummyHeight = 300
+const dummyFrameCounts = { idle: 4, hit: 3, down: 4 } as const
 const maxHp = 600
 const respawnDelay = 1900
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -109,7 +112,12 @@ class Arena extends Phaser.Scene {
     })
 
     this.load.image('arena', art('arena.webp'))
-    this.load.image('dummy', art('dummy.webp'))
+    for (const [state, count] of Object.entries(dummyFrameCounts)) {
+      for (let frame = 0; frame < count; frame++) {
+        const key = `dummy-${state}-${frame}`
+        this.load.image(key, art(key + '.webp'))
+      }
+    }
     for (const pose of Object.keys(sprites)) this.load.image(pose, art(pose + '.webp'))
     for (const id of skillIds) this.load.image('impact-' + id, art('impact-' + id + '.webp'))
     for (const key of ['slash-glint', 'guard-mark', 'stun-halo', 'cleave-dust']) this.load.image(key, art(key + '.webp'))
@@ -124,7 +132,7 @@ class Arena extends Phaser.Scene {
     this.marker = this.add.ellipse(0, 0, 126, 30).setStrokeStyle(2, 0xffd3a1, .9).setDepth(1)
     this.ghost = this.add.image(0, 0, idleCycle[0]).setAlpha(0)
     this.warrior = this.add.image(0, 0, idleCycle[0])
-    this.dummy = this.add.image(0, 0, 'dummy').setOrigin(.5, 1)
+    this.dummy = this.add.image(0, 0, 'dummy-idle-0').setOrigin(.5, dummyFloor)
     this.guardMark = this.add.image(0, 0, 'guard-mark').setDepth(1000).setVisible(false)
     this.stunHalo = this.add.image(0, 0, 'stun-halo').setDepth(1000).setVisible(false)
     this.playerName = this.nameLabel('Whitebrand', '#f3ead8')
@@ -326,25 +334,32 @@ class Arena extends Phaser.Scene {
     const hitAge = now - this.hitAt
     const fx = choreography[this.lastHit]
     const decay = Math.max(0, 1 - hitAge / 260)
-    const recoil = !reducedMotion && hitAge < 260 ? this.hitDirection * Math.sin(hitAge / 34) * decay * fx.recoil : 0
     const knock = !reducedMotion && hitAge < 260 ? this.hitDirection * fx.knockback * s * Math.sin(Math.min(1, hitAge / 90) * Math.PI / 2) * decay : 0
-
-    this.dummy.setPosition(this.dummyX + knock, this.dummyY).setScale(238 * s / this.dummy.height)
-      .setRotation(this.hp ? recoil : reducedMotion ? 0 : .48).setAlpha(this.hp ? 1 : .42).setDepth(this.dummyY)
+    const state = !this.hp ? 'down' : hitAge < 240 ? 'hit' : 'idle'
+    const index = state === 'idle' ? Math.floor(now / 145) % dummyFrameCounts.idle
+      : Math.min(dummyFrameCounts[state] - 1, Math.floor(hitAge / (state === 'down' ? 112 : 80)))
+    const frame = reducedMotion ? state === 'down' ? dummyFrameCounts.down - 1 : 0 : index
+    const texture = `dummy-${state}-${frame}`
+    const shift = !reducedMotion && state === 'hit'
+      ? this.hitDirection * Math.sin(hitAge / 34) * decay * fx.recoil * .25
+      : 0
+    if (this.dummy.texture.key !== texture) this.dummy.setTexture(texture)
+    this.dummy.setPosition(this.dummyX + knock, this.dummyY).setScale(s)
+      .setFlipX(state !== 'idle' && this.hitDirection < 0).setRotation(shift).setDepth(this.dummyY)
     if (hitAge < 70) this.dummy.setTintFill(0xfff1e0)
     else this.dummy.clearTint()
     this.guardMark.setVisible(Boolean(this.hp && now < this.breakUntil))
       .setAlpha(reducedMotion ? .78 : .66 + .18 * Math.sin(now / 150))
-      .setPosition(this.dummyX + knock, this.dummyY - 159 * s).setScale(70 * s / this.guardMark.width)
+      .setPosition(this.dummyX + knock, this.dummyY - 195 * s).setScale(70 * s / this.guardMark.width)
     this.stunHalo.setVisible(Boolean(this.hp && now < this.stunUntil))
-      .setPosition(this.dummyX + (reducedMotion ? 0 : Math.sin(now / 105) * 9 * s), this.dummyY - 246 * s)
+      .setPosition(this.dummyX + (reducedMotion ? 0 : Math.sin(now / 105) * 9 * s), this.dummyY - 309 * s)
       .setScale(105 * s / this.stunHalo.width)
-    this.dummyName.setPosition(this.dummyX, this.dummyY - 262 * s).setVisible(this.hp > 0).setDepth(1002 + this.dummyY / 1000)
-    const state = !this.hp ? 'Defeated' : [
+    this.dummyName.setPosition(this.dummyX, this.dummyY - 332 * s).setVisible(this.hp > 0).setDepth(1002 + this.dummyY / 1000)
+    const targetLabel = !this.hp ? 'Defeated' : [
       now < this.breakUntil && 'Guard broken',
       now < this.stunUntil && 'Stunned',
     ].filter(Boolean).join(' · ') || 'Target'
-    if (targetState.textContent !== state) targetState.textContent = state
+    if (targetState.textContent !== targetLabel) targetState.textContent = targetLabel
   }
 
   private inRange(id: SkillId) {
@@ -516,8 +531,8 @@ class Arena extends Phaser.Scene {
     this.dummyY = y
     this.dummyShadow.setPosition(x, y - 2).setScale(s)
     this.marker.setPosition(x, y - 1).setScale(s)
-    this.dummyZone.setPosition(x, y - 112 * s).setSize(150 * s, 238 * s)
-    this.dummyZone.input?.hitArea.setTo(0, 0, 150 * s, 238 * s)
+    this.dummyZone.setPosition(x, y - dummyHeight * s / 2).setSize(165 * s, dummyHeight * s)
+    this.dummyZone.input?.hitArea.setTo(0, 0, 165 * s, dummyHeight * s)
   }
 
   private restoreDummy() {
