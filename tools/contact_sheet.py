@@ -18,19 +18,19 @@ frames = re.findall(r'"([\w-]+)": \{\s*"x": ([\d.]+),\s*"y": ([\d.]+),\s*"scale"
 
 rows: dict[str, list] = {}
 for name, x, y, scale in frames:
-    rows.setdefault(name.split('-')[0], []).append((name, float(x), float(scale)))
+    rows.setdefault(name.split('-')[0], []).append((name, float(x), float(y), float(scale)))
 
 cell_w, cell_h, floor = 300, 300, 270
 sheet = Image.new('RGB', (cell_w * max(len(r) for r in rows.values()), cell_h * len(rows)), (40, 40, 48))
 draw = ImageDraw.Draw(sheet)
 for row, (group, items) in enumerate(rows.items()):
-    for col, (name, anchor, scale) in enumerate(items):
+    for col, (name, anchor, floor_anchor, scale) in enumerate(items):
         image = Image.open(root / 'public' / 'art' / f'{name}.webp').convert('RGBA')
         size = .55 * scale
         image = image.resize((max(1, round(image.width * size)), max(1, round(image.height * size))))
         left, top = col * cell_w, row * cell_h
         foot_x = left + cell_w // 2
-        sheet.paste(image, (foot_x - round(anchor * image.width), top + floor - image.height), image)
+        sheet.paste(image, (foot_x - round(anchor * image.width), top + floor - round(floor_anchor * image.height)), image)
         draw.line([(left, top + floor), (left + cell_w, top + floor)], fill=(255, 200, 0))
         draw.line([(foot_x, top + floor - 8), (foot_x, top + floor + 8)], fill=(255, 60, 60), width=2)
         draw.text((left + 4, top + 4), name, fill=(255, 255, 255))

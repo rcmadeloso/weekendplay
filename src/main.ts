@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { attackFrame, choreography, walkCycle } from './choreography'
+import { attackFrame, choreography, idleCycle, walkCycle } from './choreography'
 import { CombatAudio } from './sound'
 import { skillIds, skills, type SkillId } from './skills'
 import { sprites, type Pose } from './sprites'
@@ -65,8 +65,6 @@ class Arena extends Phaser.Scene {
   private ghost!: Phaser.GameObjects.Image
   private dummy!: Phaser.GameObjects.Image
   private dummyShadow!: Phaser.GameObjects.Ellipse
-  private capeBack!: Phaser.GameObjects.Image
-  private capeFront!: Phaser.GameObjects.Image
   private marker!: Phaser.GameObjects.Ellipse
   private playerShadow!: Phaser.GameObjects.Ellipse
   private guardMark!: Phaser.GameObjects.Image
@@ -112,8 +110,6 @@ class Arena extends Phaser.Scene {
 
     this.load.image('arena', art('arena.webp'))
     this.load.image('dummy', art('dummy.webp'))
-    this.load.image('cape-back', art('cape-back.webp'))
-    this.load.image('cape-front', art('cape-front.webp'))
     for (const pose of Object.keys(sprites)) this.load.image(pose, art(pose + '.webp'))
     for (const id of skillIds) this.load.image('impact-' + id, art('impact-' + id + '.webp'))
     for (const key of ['slash-glint', 'guard-mark', 'stun-halo', 'cleave-dust']) this.load.image(key, art(key + '.webp'))
@@ -126,10 +122,8 @@ class Arena extends Phaser.Scene {
     this.playerShadow = this.add.ellipse(0, 0, 166, 25, 0x0c0b0e, .63).setDepth(1)
     this.dummyShadow = this.add.ellipse(0, 0, 125, 22, 0x0c0b0e, .6).setDepth(1)
     this.marker = this.add.ellipse(0, 0, 126, 30).setStrokeStyle(2, 0xffd3a1, .9).setDepth(1)
-    this.capeBack = this.add.image(0, 0, 'cape-back')
-    this.ghost = this.add.image(0, 0, 'idle').setAlpha(0)
-    this.warrior = this.add.image(0, 0, 'idle')
-    this.capeFront = this.add.image(0, 0, 'cape-front')
+    this.ghost = this.add.image(0, 0, idleCycle[0]).setAlpha(0)
+    this.warrior = this.add.image(0, 0, idleCycle[0])
     this.dummy = this.add.image(0, 0, 'dummy').setOrigin(.5, 1)
     this.guardMark = this.add.image(0, 0, 'guard-mark').setDepth(1000).setVisible(false)
     this.stunHalo = this.add.image(0, 0, 'stun-halo').setDepth(1000).setVisible(false)
@@ -249,7 +243,7 @@ class Arena extends Phaser.Scene {
       this.restoreDummy()
     }
 
-    let pose: Pose = 'idle'
+    let pose: Pose = idleCycle[Math.floor(now / 125) % idleCycle.length]
     let lunge = 0
     let squashX = 1
     let squashY = 1
@@ -287,22 +281,18 @@ class Arena extends Phaser.Scene {
     this.moving = pose.startsWith('stride') ? Math.min(1, this.moving + frameTime / 120) : Math.max(0, this.moving - frameTime / 160)
 
     const s = depthScale(this.y)
-    const stepPhase = this.stride / strideLength / walkCycle.length * Math.PI * 2
-    const bob = reducedMotion ? 0
-      : pose === 'idle' ? Math.sin(now / 370) * 2 * s
-      : -Math.abs(Math.sin(stepPhase * 2)) * 4 * s * this.moving
-    const lean = reducedMotion ? 0 : .035 * this.moving * this.facing
+    const lean = reducedMotion ? 0 : .025 * this.moving * this.facing
     const feetX = this.x + this.facing * lunge * s
     const frame = sprites[pose]
 
     if (this.warrior.texture.key !== pose) {
       // Leave the previous pose behind for a moment so pose changes blend instead of popping.
-      const walking = pose.startsWith('stride') && this.warrior.texture.key.startsWith('stride')
+      const locomotion = pose.startsWith('stride') || pose.startsWith('idle')
       if (!reducedMotion) {
         this.ghost.setTexture(this.warrior.texture.key).setOrigin(this.warrior.originX, this.warrior.originY)
           .setScale(this.warrior.scaleX, this.warrior.scaleY).setFlipX(this.warrior.flipX)
           .setPosition(this.warrior.x, this.warrior.y).setRotation(this.warrior.rotation)
-        this.ghostAlpha = walking ? .35 : .6
+        this.ghostAlpha = locomotion ? .23 : .38
       }
       this.warrior.setTexture(pose)
     }
@@ -311,17 +301,10 @@ class Arena extends Phaser.Scene {
 
     this.warrior.setOrigin(this.facing === 1 ? frame.x : 1 - frame.x, frame.y)
       .setFlipX(this.facing < 0).setScale(frame.scale * s * squashX, frame.scale * s * squashY)
-      .setPosition(feetX, this.y + bob).setRotation(lean).setDepth(this.y)
+      .setPosition(feetX, this.y).setRotation(lean).setDepth(this.y)
 
-    const capeX = feetX - 27 * s * this.facing
-    const capeY = this.y + bob - (181 + (reducedMotion ? 0 : Math.sin(now / 420) * 5)) * s
-    const capeAlpha = reducedMotion ? .92 : .85 + Math.sin(now / 280) * .1
-    for (const [cape, depth] of [[this.capeBack, -.1], [this.capeFront, .1]] as const) {
-      cape.setPosition(capeX, capeY).setDisplaySize(370 * s, 220 * s).setFlipX(this.facing < 0)
-        .setAlpha(capeAlpha).setRotation(lean).setDepth(this.y + depth)
-    }
-    this.playerName.setPosition(this.x, this.y - 322 * s).setDepth(1002 + this.y / 1000)
-    this.playerShadow.setPosition(feetX, this.y - 3).setScale(s * (1 - .12 * Math.abs(bob) / 4))
+    this.playerName.setPosition(this.x, this.y - 416 * s).setDepth(1002 + this.y / 1000)
+    this.playerShadow.setPosition(feetX, this.y - 3).setScale(s)
 
     this.updateDummy(now)
 
