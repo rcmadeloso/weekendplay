@@ -99,18 +99,40 @@ Repaint `public/art/arena.webp` at 2560×1408 in the bold style, with clear outl
 
 ## Done means
 
-- [ ] `npm run build` passes
-- [ ] `/rig-sheet.html` shows every part loaded at the spec size, with joints on the red dots
-- [ ] In game, there are no gaps at the joints in any pose, the hands stay on the grip, and he reads clearly at the back of the floor
-- [ ] Everything (character, dummy, background, effects, icons) looks like one game
-- [ ] No art, icon or name copied from another game
+- [x] `npm run build` passes
+- [x] `/rig-sheet.html` shows every part loaded at the spec size, with joints on the red dots
+- [ ] In game, there are no gaps at the joints in any pose, the hands stay on the grip, and he reads clearly at the back of the floor. Rear-floor readability passed. The remaining reach offsets are listed below.
+- [x] Everything (character, dummy, background, effects, icons) looks like one game
+- [x] No art, icon or name copied from another game
 
 ## Report back (fill this in for Claude)
 
-- Files delivered, and any skipped with the reason:
-- Any `rigParts` size changes:
-- Poses where a part looked wrong (which skill, which moment):
-- Screenshot paths:
+### Files delivered
+
+| Task | Files |
+| --- | --- |
+| 1. Whitebrand | All nine transparent WebP replacements in `public/art/rig/` — `head`, `torso`, `upper-arm`, `fore-arm`, `thigh`, `shin`, `foot`, `sword`, and `cape`. |
+| 2. Dummy | `public/art/dummy-idle-0..3.webp`, `dummy-hit-0..2.webp`, and `dummy-down-0..3.webp`. All eleven use the original 384×512 canvases and y=480 floor registration. |
+| 3. Arena | `public/art/arena.webp`, 2560×1408. The courtyard starts at source y=720, with the loose props along its rear and sides. |
+| 4. Effects and UI | `public/art/fx-hit-0..5.webp`, `fx-stun-0..5.webp`, `fx-guardbreak-0..5.webp`, `portrait-player.webp`, `portrait-dummy.webp`, `icon-0..3.webp`, and all eight `menu-*.webp` files. |
+
+All requested files were delivered. Slash sprites were omitted per the brief because the existing game draws sword trails. Footstep dust and future gameplay were outside this pass. The placeholder SVGs remain available as registration references.
+
+### Rig sizes and verification
+
+No `rigParts` size, pivot, or bone values changed. The only game source change is `rigArt = 'webp'`. Each part loaded at its specified dimensions in `/rig-sheet.html`, with the red pivot and the full length of each cyan bone inside the painted part. The boot sole ends at y=32 and the sword point is near x=398.
+
+I checked idle, movement in all four directions, Whitebrand at the rear of the court, and three casts of each skill. All 11 dummy frames and all 18 effect frames rendered in play, and the dummy respawned. The final HUD and both sound icon states also loaded. The build passed before each task commit.
+
+### Poses for the motion pass
+
+Each painted joint has overlap at its pivot. The static reach review shows small offsets already present in the rig targets. Quick Slash's front hand falls roughly 7 rig units short of the requested grip near the end of wind-up at beat 0.70. Pommel Strike's rear hand falls roughly 6 units short during recovery near beat 1.63. The most extended forward walk stride asks for roughly 4 extra units from the front arm. Cleave's front ankle can sit roughly 6 units above its target at the peak of the backswing around beat 0.85. These are limits of the existing IK reach. The painted pivots and motion were kept as specified.
+
+### Screenshots
+
+- [Rig-sheet registration and loaded sizes](review/round-2-rig-sheet.webp)
+- [Final arena and Whitebrand at the rear of the court](review/round-2-arena.webp)
+- [Static reach QA with the requested grip and ankle targets](review/round-2-reach.webp)
 
 ## Planned for Claude's next round (don't start these)
 
