@@ -54,7 +54,7 @@ const hipBack = [-4, -2] as const
 const capeAnchor = [-8, -52] as const
 const ankleHeight = 10
 const backHandGap = 12 // the rear hand holds the grip this far below the front hand
-const backTint = 0x9c9ab8 // far-side limbs are shaded darker
+const backTint = 0x3a3848 // far-side limbs read as near-silhouettes (puppet-style convention)
 const headScale = 1 // extra head size; leave at 1 unless the art direction calls for it
 
 export const restPose: RigPose = {

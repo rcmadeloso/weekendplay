@@ -1,26 +1,38 @@
 # Codex handover, round 3: redesign all the art
 
-**You own the art direction.** Earlier rounds failed because the brief dictated the look: palette, outline weight, proportions and placeholder shapes. This brief doesn't. It gives you the goal, the original art to match, and only the technical limits the code needs. Every visual decision is yours.
+**The user set the style (below); you own every design decision inside it.** Earlier rounds failed because Claude's brief dictated the look: palette, outline weight, proportions and placeholder shapes. This brief gives you the user's style target, the Ashen Court identity, and only the technical limits the code needs. Within those, every visual decision is yours.
 
 Round 1 and 2 briefs and reports are in git history (commits `3e24529` and `b7c14cc`).
 
 ## The goal
 
-Bring back the look of the **original Ashen Court**: the moody, detailed dark-fantasy style of the first version. Make it work in a game where you walk freely around a courtyard and fight.
+Redesign every asset in **one style chosen by the user**: clean, vector, Flash-puppet-style dark fantasy. The description below is the target. It describes a *style* only: don't copy any existing game's characters, outfits, items or assets.
 
-The original art is in **`docs/reference/original/`**:
+### Style direction (from the user)
 
-| File | What it shows |
-| --- | --- |
-| `arena.webp` | The original painted arena: gothic ruins, eclipse moon, violet and teal mood |
-| `idle.webp`, `stride-2.webp`, `quick-1.webp`, `guard-2.webp`, `pommel-1.webp`, `cleave-0.webp`, `cleave-2.webp` | Whitebrand: tattooed warrior, white hair, the huge raven greatsword, greys with white light |
-| `cape-back.webp`, `cape-front.webp` | His cape of white light |
-| `dummy.webp` | The training dummy |
-| `icon-0..3.webp`, `impact-0.webp`, `impact-3.webp` | Skill icons and hit effects |
+- **Rendering:** crisp vector shapes with hard edges, and no painterly brushwork, texture or noise.
+- **Outlines:** dark, thicker on the outer silhouette and thinner inside, tapering at points.
+- **Shading:** hard-edged cel shadows combined with smooth gradients across large surfaces (armour plates, blades, crystal), so metal reads as polished.
+- **Highlights:** sharp white or pale highlight slashes along edges and spikes.
+- **Colour:** each design is near-monochrome, a dark base (black, charcoal, deep violet) plus **one** accent family. Saturated colour is rare and deliberate.
+- **Value contrast:** dark masses broken by bright accent edges and glows (eyes, runes, light). This is what keeps characters readable at game size.
+- **Proportions:** heroic and semi-realistic, about 6–7 heads tall, broad shoulders. Armoured characters keep small heads.
+- **Silhouette:** exaggerated. Weapons larger than the body, big pauldrons, spikes, wings or feathers, capes and cloth with jagged shredded hems.
+- **Motifs:** a few repeated per design (for Whitebrand: raven feathers, white light, tattoo glyphs). Detail clusters at the head, shoulders and weapon.
+- **Far-side limbs:** nearly flat dark silhouettes. The code already reuses the arm and leg parts for the far side and darkens them, so paint only the near-side version.
+- **Pose language:** three-quarter view facing right, weight on one leg, weapon held low or out to the side.
 
-The current art in `public/art/` (the bold chunky cartoon style) is **the look we're moving away from.** Don't use it as a reference.
+### Ashen Court identity (keep it)
 
-The one known problem with the original style: in a pulled-back camera at about 150 px tall, the detail turned to mush. The code now brings the camera closer, so Whitebrand is about **300 px tall at the front of the floor.** How the character stays readable at that size is your call: contrast, rim light, value grouping, whatever the style needs.
+The world and characters stay ours. The original art in **`docs/reference/original/`** shows the identity to keep, not the rendering to copy:
+
+- **Whitebrand:** a tattooed warrior with white hair, an oversized raven greatsword and a cape of white light. Dark charcoal armour, with white and icy light as his one accent family.
+- **The courtyard:** gothic ruins, an eclipse moon, a violet and teal night.
+- **The training dummy:** straw, a helmet, a target on its chest.
+
+Bring the camera's floor and background into the same vector style. The current art in `public/art/` (the bold chunky cartoon) is **not** the target.
+
+The code now brings the camera closer, so Whitebrand is about **300 px tall at the front of the floor.**
 
 ## How the game uses art (the technical limits)
 
@@ -75,7 +87,7 @@ Sword trails are drawn by code in each skill's accent colour (from `src/skills.t
 
 ## Report back (fill this in)
 
-- Your art direction in a few lines (what you kept from the original, what you changed and why):
+- Your design decisions in a few lines (how you applied the style to each asset):
 - Files delivered:
 - Numbers you changed (`rigParts`, camera and floor, anything else):
 - Motion that looked wrong with your art (skill, moment, what's off):
