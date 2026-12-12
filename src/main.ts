@@ -312,7 +312,7 @@ class Arena extends Phaser.Scene {
     this.rig.container.setPosition(this.x, this.y).setScale(rs * squashX * this.facing, rs * squashY).setDepth(this.y)
     this.drawTrail(now)
 
-    this.playerName.setPosition(this.x, this.y - 200 * rs).setDepth(1002 + this.y / 1000)
+    this.playerName.setPosition(this.x, this.y - 165 * rs).setDepth(1002 + this.y / 1000)
     this.playerShadow.setPosition(this.x + this.facing * this.pose.hipX * rs, this.y - 3).setScale(depthScale(this.y))
 
     this.updateDummy(now)
@@ -471,7 +471,7 @@ class Arena extends Phaser.Scene {
       const b = samples[i]
       const fade = 1 - (now - a.at) / trailLife
       const quad = [a.base, a.tip, b.tip, b.base].map(([x, y]) => new Phaser.Math.Vector2(x, y))
-      this.trail.fillStyle(tint, .55 * fade).fillPoints(quad, true)
+      this.trail.fillStyle(tint, .28 * fade).fillPoints(quad, true)
       const edge = [a.tip, b.tip, [b.tip[0] * .85 + b.base[0] * .15, b.tip[1] * .85 + b.base[1] * .15],
         [a.tip[0] * .85 + a.base[0] * .15, a.tip[1] * .85 + a.base[1] * .15]].map(([x, y]) => new Phaser.Math.Vector2(x, y))
       this.trail.fillStyle(0xffffff, .7 * fade).fillPoints(edge, true)

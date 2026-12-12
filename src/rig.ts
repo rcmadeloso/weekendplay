@@ -160,7 +160,7 @@ export function swordLine(pose: RigPose) {
   const blade = rad(pose.sword)
   const length = rigParts.sword.w - rigParts.sword.px - 4
   return {
-    base: [pose.gripX + Math.cos(blade) * 34, pose.gripY + Math.sin(blade) * 34] as Vec,
+    base: [pose.gripX + Math.cos(blade) * length * .55, pose.gripY + Math.sin(blade) * length * .55] as Vec, // trail covers the outer blade only
     tip: [pose.gripX + Math.cos(blade) * length, pose.gripY + Math.sin(blade) * length] as Vec,
   }
 }
