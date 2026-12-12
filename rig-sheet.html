@@ -20,11 +20,11 @@
     <code>npm run dev</code>, then open <code>/rig-sheet.html</code>.</p>
   <div class="grid" id="parts"></div>
   <script type="module">
-    import { rigArt, rigParts, rigResolution } from '/src/rig.ts'
+    import { rigParts, rigResolution } from '/src/rig.ts'
     const zoom = 3
     for (const [name, spec] of Object.entries(rigParts)) {
       const image = new Image()
-      image.src = `${import.meta.env.BASE_URL}art/rig/${name}.${rigArt}`
+      image.src = `${import.meta.env.BASE_URL}art/rig/${name}.webp`
       await image.decode().catch(() => {})
       const canvas = document.createElement('canvas')
       canvas.width = spec.w * zoom
@@ -49,7 +49,7 @@
       const size = `${spec.w * rigResolution}×${spec.h * rigResolution}px, pivot (${spec.px * rigResolution}, ${spec.py * rigResolution})`
       const bone = 'bone' in spec ? `, bone ${spec.bone * rigResolution}px along +x` : ''
       figure.append(canvas, Object.assign(document.createElement('figcaption'), {
-        textContent: `${name}.${rigArt}: ${image.naturalWidth ? image.naturalWidth + '×' + image.naturalHeight + ' loaded' : 'MISSING'}; spec ${size}${bone}`,
+        textContent: `${name}.webp: ${image.naturalWidth ? image.naturalWidth + '×' + image.naturalHeight + ' loaded' : 'MISSING'}; spec ${size}${bone}`,
       }))
       document.getElementById('parts').append(figure)
     }

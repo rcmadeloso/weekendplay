@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { attackBeat, attackPose, choreography } from './choreography'
-import { idlePose, mixPose, restPose, Rig, rigArt, rigParts, rigResolution, stepReach, swordLine, walkPose, type RigPose } from './rig'
+import { idlePose, mixPose, restPose, Rig, rigParts, rigResolution, stepReach, swordLine, walkPose, type RigPose } from './rig'
 import { CombatAudio } from './sound'
 import { skillIds, skills, type SkillId } from './skills'
 import './style.css'
@@ -14,10 +14,10 @@ const floorTop = horizon + 50
 const floorBottom = 672
 const minX = 70
 const maxX = 1210
-const charScale = .5 // character size at the front of the floor, relative to the source art
+const charScale = .65 // size of the dummy, effects and reach at the front of the floor (closer camera: detailed art needs big characters)
 const farScale = .72 // extra shrink at the back of the floor
-const runSpeed = .24 // px per ms across the floor
-const rigSize = 1.15 // rig units to screen px at the front of the floor
+const runSpeed = .28 // px per ms across the floor
+const rigSize = 1.5 // rig units to screen px at the front of the floor: Whitebrand is about 300 px tall there
 const blendTime = 120 // ms to blend between idle, walking and attacking
 const trailLife = 110 // ms a sword-trail sample stays visible
 const depthSpeed = .62 // moving in or out of the screen is slower than moving sideways
@@ -132,10 +132,7 @@ class Arena extends Phaser.Scene {
         this.load.image(key, art(key + '.webp'))
       }
     }
-    for (const part of Object.keys(rigParts)) {
-      if (rigArt === 'svg') this.load.svg('rig-' + part, art('rig/' + part + '.svg'), { scale: rigResolution })
-      else this.load.image('rig-' + part, art('rig/' + part + '.webp'))
-    }
+    for (const part of Object.keys(rigParts)) this.load.image('rig-' + part, art('rig/' + part + '.webp'))
     for (const effect of splitEffects) {
       for (let i = 0; i < fxFrameCount; i++) {
         const key = effect + '-' + i

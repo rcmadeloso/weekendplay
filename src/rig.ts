@@ -44,11 +44,6 @@ export const rigParts = {
 export type RigPart = keyof typeof rigParts
 /** Part images are painted at this many pixels per rig unit. */
 export const rigResolution = 2
-/**
- * File format of public/art/rig/<part>.*: 'svg' for the vector placeholders (drawn in rig units and
- * rasterized at rigResolution), 'webp' for painted parts (already at rigResolution × the spec size).
- */
-export const rigArt: 'svg' | 'webp' = 'webp'
 
 // Joint positions on the torso, relative to the hip pivot, before the torso lean is applied.
 const neck = [0, -49] as const // the head part's painted neck overlaps the collar
@@ -60,7 +55,7 @@ const capeAnchor = [-8, -52] as const
 const ankleHeight = 10
 const backHandGap = 12 // the rear hand holds the grip this far below the front hand
 const backTint = 0x9c9ab8 // far-side limbs are shaded darker
-const headScale = 1.25 // chunky proportions: the head is drawn larger than the body's scale
+const headScale = 1 // extra head size; leave at 1 unless the art direction calls for it
 
 export const restPose: RigPose = {
   hipX: 0, hipY: -64, torso: 6, head: -2, gripX: 24, gripY: -74, sword: 18,

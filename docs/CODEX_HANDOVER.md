@@ -1,141 +1,82 @@
-# Codex handover, round 2: paint the cut-out rig in a bold chunky style
+# Codex handover, round 3: redesign all the art
 
-Read this first and work through the tasks in order. When you finish, fill in **Report back** at the end. Round 1's brief and report are in git history (commit `3e24529`).
+**You own the art direction.** Earlier rounds failed because the brief dictated the look: palette, outline weight, proportions and placeholder shapes. This brief doesn't. It gives you the goal, the original art to match, and only the technical limits the code needs. Every visual decision is yours.
 
-## What changed since round 1, and why
+Round 1 and 2 briefs and reports are in git history (commits `3e24529` and `b7c14cc`).
 
-The round 1 frames didn't work in the game. At around 150–200 px tall, a realistic, greyscale, finely detailed character turns into a smudge on the floor. The fixed 512×512 canvas also shrank the greatsword, and frames generated one at a time drifted apart.
+## The goal
 
-Two decisions came out of that:
+Bring back the look of the **original Ashen Court**: the moody, detailed dark-fantasy style of the first version. Make it work in a game where you walk freely around a courtyard and fight.
 
-1. **Art style: bold and chunky,** the look that reads well in free-roam browser MMOs: big head and hands, thick dark outlines, flat colours with 2–3 tones of cel shading, and a huge sword. Every asset follows this style: character, dummy, background, effects, icons.
-2. **Animation: a cut-out rig.** Whitebrand is no longer frame-by-frame art. He's built from about 14 separate part images that the code poses every frame (`src/rig.ts`). Idle, walk and all four attacks are already animated in code. **You paint the parts. You don't animate anything.** That removes drift between frames entirely.
+The original art is in **`docs/reference/original/`**:
 
-The game runs now with simple vector placeholder parts (`public/art/rig/*.svg`) so you can see exactly how each part moves. Run `npm run dev`, open the game, walk around and press 1–4.
-
-## Ground rules
-
-- **Original art only.** Match the genre's look, but never copy art, icons, UI frames, characters or names from AdventureQuest Worlds or any other game.
-- **One style across everything:**
-  - **Outlines:** dark `#141018`, 6 px thick at the delivered resolution, the same thickness on every part.
-  - **Shading:** flat cel shading with 2–3 tones per material and the light from the top left. No painterly texture, no noise, no photographic detail.
-  - **Palette** (keep it, but tune the values if needed):
-
-| Use | Colours |
+| File | What it shows |
 | --- | --- |
-| Armour | `#2f2a3d`, `#3a3450`, `#4a4360`, `#6d6488` |
-| Skin | `#9aa0c0`, shadow `#747a9c` |
-| Glowing tattoos and runes | `#7ff3ff` |
-| Hair | `#f5f3ff`, shadow `#c9c4e6` |
-| Cape of white light | `#e8f4ff` at about 88% opacity, folds `#a9cfff` |
-| Sword | blade `#2a2435`, edge `#d8d3ea`, grip `#4a3a2e` |
+| `arena.webp` | The original painted arena: gothic ruins, eclipse moon, violet and teal mood |
+| `idle.webp`, `stride-2.webp`, `quick-1.webp`, `guard-2.webp`, `pommel-1.webp`, `cleave-0.webp`, `cleave-2.webp` | Whitebrand: tattooed warrior, white hair, the huge raven greatsword, greys with white light |
+| `cape-back.webp`, `cape-front.webp` | His cape of white light |
+| `dummy.webp` | The training dummy |
+| `icon-0..3.webp`, `impact-0.webp`, `impact-3.webp` | Skill icons and hit effects |
 
-- **Keep file names and sizes exactly** as specified. The code depends on them.
-- **Don't edit** `src/rig.ts` (except the `rigArt` switch and, if you must, the part sizes as described below), `src/choreography.ts`, `src/skills.ts` or the game logic in `src/main.ts`. Claude owns motion and tuning.
+The current art in `public/art/` (the bold chunky cartoon style) is **the look we're moving away from.** Don't use it as a reference.
 
-## Task 1: Whitebrand's rig parts (most important)
+The one known problem with the original style: in a pulled-back camera at about 150 px tall, the detail turned to mush. The code now brings the camera closer, so Whitebrand is about **300 px tall at the front of the floor.** How the character stays readable at that size is your call: contrast, rim light, value grouping, whatever the style needs.
 
-**The design:**
-- **Proportions:** chunky. The head is large, about 1/3 of the body height above the hip.
-- **Hair:** spiky white, swept back.
-- **Face:** pale blue-grey skin and one glowing cyan eye. The face is simple and readable at small size.
-- **Tattoos:** glowing cyan tattoo lines on the chest, arm and cheek.
-- **Armour:** dark plate on the rear half of the chest, a belt with a glowing cyan buckle, and plated tassets.
-- **Raven greatsword:** a huge, obsidian-dark blade with notched feather shapes along the back edge, a bright edge line, a dashed cyan rune, and a crossguard shaped like spread raven wings.
-- **Cape:** white light hanging from the shoulders.
+## How the game uses art (the technical limits)
 
-The placeholders in `public/art/rig/*.svg` already show every part's shape, size and pivot. Paint over that layout and make it good.
+**Canvas:** the game is 1280×704 logical px. Paint everything at **2×**.
 
-**Every part:**
-- Facing **right**, drawn flat, as seen from the side.
-- **Limbs run along +x from the pivot:** the joint the limb hangs from sits on the pivot, and the limb points right.
-- **Overlap at the joints:** a round cap extends past each joint so bent limbs never show a gap.
-- Transparent background; nothing outside the part itself.
-- Draw each part once. The code reuses the same arm and leg parts for the far side and shades them darker.
-- Deliver as **WebP with alpha at exactly the px size below** (2× the rig units in `src/rig.ts`).
+**Camera and floor** (`src/main.ts`, top of the file):
+- `horizon = 360`, the floor's back edge.
+- `floorTop = 410` and `floorBottom = 672`, the band where feet can stand.
+- At the back of the floor, characters are drawn at 72% size.
 
-| File (`public/art/rig/`) | Size (px) | Pivot (px) | Bone (px along +x) | What it is |
-| --- | --- | --- | --- | --- |
-| `torso.webp` | 112×136 | (54, 124), the hip | none | Chest, belt and tassets. The neck sits 112 px above the pivot. |
-| `head.webp` | 128×160 | (60, 148), the base of the neck | none | Head, hair, face, short neck. The code draws it 18% larger for chunky proportions. |
-| `upper-arm.webp` | 76×44 | (20, 22), the shoulder | 48 | Shoulder plate and upper arm |
-| `fore-arm.webp` | 88×44 | (16, 22), the elbow | 48 | Bracer and fist. The fist centre sits at the end of the bone. |
-| `thigh.webp` | 88×48 | (20, 24), the hip joint | 60 | Thigh |
-| `shin.webp` | 84×44 | (16, 22), the knee | 60 | Knee cap and greave |
-| `foot.webp` | 80×38 | (24, 12), the ankle | none | Boot. The sole touches y = 32 px (20 px below the ankle). Always drawn level. |
-| `sword.webp` | 404×96 | (88, 48), the grip under the front hand | none | Pommel at the left, grip, wing guard, blade pointing right. The tip sits at about x = 398. |
-| `cape.webp` | 104×244 | (48, 16), the top centre where it attaches | none | Hangs straight down. The code swings it back as he moves. |
+You may change these numbers if your background composition needs it. Update them in `src/main.ts` and say so in the report.
 
-**How to check:**
-1. In `src/rig.ts`, set `export const rigArt = 'webp'`.
-2. Open **`/rig-sheet.html`** on the dev server. It draws every part at 3× with its canvas (yellow), pivot (red dot) and bone (cyan line). Each joint must sit on its red dot, each limb must follow its cyan line, and every caption must say `loaded` with the spec size.
-3. Play the game. Check idle, walk in every direction, and each skill several times. Look for gaps at the elbows and knees, a sword that doesn't sit in the hands, and parts that look misaligned in any pose.
+**Whitebrand is a cut-out rig, not frames.** `src/rig.ts` builds him from separate part images and animates them in code: idle, walking in every direction, and four attacks. You paint the parts; the code poses them. Run `npm run dev`, walk around and press 1–4 to see how every part moves.
+- **Facing:** every part faces right, seen from the side.
+- **Pivot:** each part has a pivot, the joint it hangs from. Limbs (`upper-arm`, `fore-arm`, `thigh`, `shin`) run along +x from the pivot for their bone length.
+- **Joints:** joints need overlap at both ends so bent limbs show no gaps.
+- **Far side:** the code reuses the arm and leg parts for the far side and shades them darker.
+- **Sword:** pivot at the grip under the front hand, blade pointing right. The rear hand holds the grip 12 rig units further down it.
+- **Head:** pivot at the base of the neck. The neck joint sits 49 rig units above the hip on the torso.
+- **Foot:** pivot at the ankle. It's always drawn level, with the sole 10 rig units below the ankle.
+- **Cape:** pivot at the top. It hangs down and the code swings it back as he moves. If your design wants a different cape (layered, glowing), tell me and I'll add parts.
 
-If a part truly needs a different canvas, change its `w`, `h`, `px` and `py` in `rigParts` (`src/rig.ts`), in rig units (px ÷ 2). **Never change `bone`.** Say so in the report.
+**Part sizes are yours to change.** `rigParts` in `src/rig.ts` lists every part's canvas (`w`, `h`), pivot (`px`, `py`) and bone length, in rig units. 1 rig unit = 2 px in your file, and 1 rig unit ≈ 1.5 screen px at the front of the floor. Change any of these numbers to fit your design, including bone lengths and proportions, and list the changes in the report. I'll retune the motion to match.
 
-## Task 2: training dummy (same style)
+**Check the parts:** open `/rig-sheet.html` on the dev server. It draws each part with its canvas (yellow), pivot (red dot) and bone (cyan line).
 
-Repaint the existing dummy frames in the chunky style:
-- Same names and canvas: `dummy-idle-0..3`, `dummy-hit-0..2`, `dummy-down-0..3`.
-- Each canvas is 384×512 with the floor line at y = 480.
-- Keep the concept: straw body, helmet, red-and-white target on the chest, wooden post.
+**Other assets** keep their current file names and canvases:
 
-## Task 3: background (same style)
+| Asset | Files | Canvas |
+| --- | --- | --- |
+| Background | `public/art/arena.webp` | 2560×1408 |
+| Whitebrand parts | `public/art/rig/{torso,head,upper-arm,fore-arm,thigh,shin,foot,sword,cape}.webp` | per `rigParts` × 2 |
+| Dummy | `dummy-idle-0..3`, `dummy-hit-0..2`, `dummy-down-0..3` | 384×512, floor at y = 480 |
+| Effects | `fx-hit-0..5`, `fx-stun-0..5`, `fx-guardbreak-0..5` | 512×512 |
+| Portraits | `portrait-player.webp`, `portrait-dummy.webp` | 256×256, circular crop |
+| Icons | `icon-0..3.webp` (skills), `menu-*.webp` | 128×128, 64×64 |
 
-Repaint `public/art/arena.webp` at 2560×1408 in the bold style, with clear outlines and flat cel-shaded shapes:
-- Keep the camera: the back edge of the walkable floor at y = 720 px (logical 360) and the floor below it.
-- Keep the setting: ruined gothic court and eclipse moon.
-- **Floor:** varied, slightly worn flagstones with cracks and moss, and a faint lighter path. The current floor is a flat repeated grid that looks empty.
-- **Edges:** props along the side and back edges (rubble, braziers, broken columns), but none inside the walkable floor.
-- **HUD zones:** keep the top-left (about 1400×460 px) and top-right (about 760×300 px) regions calm.
+**The HUD is yours too.** You may restyle the visual skin in `src/style.css` (panels, bars, hotbar slots, menu buttons, fonts) and add texture images. Keep the layout and the element IDs, because the code drives them.
 
-## Task 4: effects and UI (same style)
+Sword trails are drawn by code in each skill's accent colour (from `src/skills.ts`). If they clash with your style, say how they should look.
 
-- **Effects:**
-  - Repaint `fx-hit-0..5`, `fx-stun-0..5` and `fx-guardbreak-0..5` in the chunky style, keeping their names and their 512×512 frames.
-  - Sword trails are now drawn by code, so don't make slash sprites.
-- **Portraits:** repaint `portrait-player.webp` (the new chunky Whitebrand) and `portrait-dummy.webp`. Each is 256×256, head and shoulders, for a circular crop.
-- **Icons:** restyle `icon-0..3.webp` (128×128) and the `menu-*.webp` icons so they share the same outline weight and palette.
+## Process
 
-## Done means
+1. **Style frame first, then stop.** Paint the background and Whitebrand's parts, then commit a screenshot of him standing in the courtyard at in-game size to `docs/review/round-3-style-frame.webp`. Push it, and **stop for the user's approval** before painting the rest.
+2. After approval: the dummy, effects, portraits, icons and HUD skin.
+3. Run `npm run build` before each commit. Push when done.
 
-- [x] `npm run build` passes
-- [x] `/rig-sheet.html` shows every part loaded at the spec size, with joints on the red dots
-- [ ] In game, there are no gaps at the joints in any pose, the hands stay on the grip, and he reads clearly at the back of the floor. Rear-floor readability passed. The remaining reach offsets are listed below.
-- [x] Everything (character, dummy, background, effects, icons) looks like one game
-- [x] No art, icon or name copied from another game
+## Don't
 
-## Report back (fill this in for Claude)
+- Don't copy art, icons, UI or names from AdventureQuest Worlds or any other game. Everything stays original to Ashen Court.
+- Don't edit game logic, motion or timing. That means `src/choreography.ts`, `src/skills.ts`, and the code in `src/rig.ts` and `src/main.ts`, apart from the numbers this brief lets you change. If the motion fights your art, describe it in the report.
 
-### Files delivered
+## Report back (fill this in)
 
-| Task | Files |
-| --- | --- |
-| 1. Whitebrand | All nine transparent WebP replacements in `public/art/rig/` — `head`, `torso`, `upper-arm`, `fore-arm`, `thigh`, `shin`, `foot`, `sword`, and `cape`. |
-| 2. Dummy | `public/art/dummy-idle-0..3.webp`, `dummy-hit-0..2.webp`, and `dummy-down-0..3.webp`. All eleven use the original 384×512 canvases and y=480 floor registration. |
-| 3. Arena | `public/art/arena.webp`, 2560×1408. The courtyard starts at source y=720, with the loose props along its rear and sides. |
-| 4. Effects and UI | `public/art/fx-hit-0..5.webp`, `fx-stun-0..5.webp`, `fx-guardbreak-0..5.webp`, `portrait-player.webp`, `portrait-dummy.webp`, `icon-0..3.webp`, and all eight `menu-*.webp` files. |
-
-All requested files were delivered. Slash sprites were omitted per the brief because the existing game draws sword trails. Footstep dust and future gameplay were outside this pass. The placeholder SVGs remain available as registration references.
-
-### Rig sizes and verification
-
-No `rigParts` size, pivot, or bone values changed. The only game source change is `rigArt = 'webp'`. Each part loaded at its specified dimensions in `/rig-sheet.html`, with the red pivot and the full length of each cyan bone inside the painted part. The boot sole ends at y=32 and the sword point is near x=398.
-
-I checked idle, movement in all four directions, Whitebrand at the rear of the court, and three casts of each skill. All 11 dummy frames and all 18 effect frames rendered in play, and the dummy respawned. The final HUD and both sound icon states also loaded. The build passed before each task commit.
-
-### Poses for the motion pass
-
-Each painted joint has overlap at its pivot. The static reach review shows small offsets already present in the rig targets. Quick Slash's front hand falls roughly 7 rig units short of the requested grip near the end of wind-up at beat 0.70. Pommel Strike's rear hand falls roughly 6 units short during recovery near beat 1.63. The most extended forward walk stride asks for roughly 4 extra units from the front arm. Cleave's front ankle can sit roughly 6 units above its target at the peak of the backswing around beat 0.85. These are limits of the existing IK reach. The painted pivots and motion were kept as specified.
-
-### Screenshots
-
-- [Rig-sheet registration and loaded sizes](review/round-2-rig-sheet.webp)
-- [Final arena and Whitebrand at the rear of the court](review/round-2-arena.webp)
-- [Static reach QA with the requested grip and ankle targets](review/round-2-reach.webp)
-
-## Planned for Claude's next round (don't start these)
-
-- Retune poses and timing against the painted parts
-- Hit reactions with the `hurt` pose, an enemy that fights back, player HP and MP use
-- Auto-attack, room exits, footstep dust synced to the walk cycle
+- Your art direction in a few lines (what you kept from the original, what you changed and why):
+- Files delivered:
+- Numbers you changed (`rigParts`, camera and floor, anything else):
+- Motion that looked wrong with your art (skill, moment, what's off):
+- Screenshots:

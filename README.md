@@ -52,6 +52,7 @@ Serve the contents of `dist/` with any static web host. Vite uses relative asset
 - `src/choreography.ts` holds each skill's attack keyframes (as rig poses), plus its hit-stop, knockback, and shake.
 - `src/skills.ts` contains skill values and descriptions.
 - `src/sound.ts` synthesizes hit sounds with the Web Audio API.
-- `public/art/rig/` holds the rig's part images. They are currently vector placeholders (`.svg`); painted `.webp` parts replace them by switching `rigArt` in `src/rig.ts`.
+- `public/art/rig/` holds the rig's painted part images (WebP at 2× the sizes in `rigParts`).
+- `docs/reference/original/` holds the original Ashen Court art, the style reference for all assets.
 - `rig-sheet.html` (dev server only: open `/rig-sheet.html`) shows every rig part with its canvas, pivot, and bone, to check painted parts.
 - `docs/CODEX_HANDOVER.md` is the art brief for the painted parts, dummy, background, effects, and icons.
