@@ -106,8 +106,41 @@ If a generated part sheet can't be cut cleanly (parts overlapping or cropped), g
 
 ## Report back (fill this in)
 
-- Your design decisions in a few lines (how you applied the style to each asset):
-- Files delivered:
-- Numbers you changed (`rigParts`, camera and floor, anything else):
-- Motion that looked wrong with your art (skill, moment, what's off):
-- Screenshots:
+### Style frame
+
+Whitebrand uses swept white hair, ash skin, obsidian plates, and a backward-swept raven pauldron. The sword carries the same feather rhythm in its hooked spine and the same ice-white glyphs as the character's tattoos. Hard shadow splits and narrow highlights define the edges, while gradients on the larger plates and blade give the metal its polish. The cape is two shredded tails of white light.
+
+The courtyard pairs violet moonlight with muted teal haze under the arches. The walkable floor uses quieter charcoal flagstones and a slightly lighter path. Rubble stays at the edges.
+
+### Files delivered
+
+- [Whitebrand model sheet](review/round-3-whitebrand-sheet.webp)
+- All nine `public/art/rig/*.webp` files, cut from a single generated parts sheet. I regenerated the sheet after the first pauldron rotation covered the face in idle.
+- `public/art/arena.webp` at 2560×1408
+- [Standing frame captured in the running game](review/round-3-style-frame.webp) at 1280×704. The HTML HUD is hidden for this canvas capture. The existing dummy is still visible.
+
+### Numbers changed
+
+Canvas and pivot values are in rig units. The WebPs are 2× these canvas dimensions.
+
+| Part | Canvas before → after | Pivot before → after |
+| --- | --- | --- |
+| `cape` | 52×122 → 59×117 | (24, 8) → (33, 6) |
+| `upper-arm` | 38×22 → 41×37 | (10, 11) → (10, 9) |
+| `fore-arm` | 44×22 → 36×19 | (8, 11) → (5, 10) |
+| `thigh` | 44×24 → 42×21 | (10, 12) → (6, 11) |
+| `shin` | 42×22 → 41×20 | (8, 11) → (6, 10) |
+| `foot` | 40×19 → 33×23 | (12, 6) → (9, 10) |
+| `torso` | 56×68 → 59×113 | (27, 62) → (29, 55) |
+| `head` | 64×80 → 71×50 | (30, 74) → (49, 45) |
+| `sword` | 202×48 → 216×54 | (44, 24) → (48, 29) |
+
+The front render scale `rigSize` changed from 1.5 to 1.86 to put the smaller-headed design back near 300 px tall at the front of the room. Limb bones remain 24/24 and 30/30. The courtyard artwork is registered to the existing logical horizon y=360 and walk band y=410–672. The existing 72% depth scale still applies.
+
+### Rig and motion review
+
+All nine parts loaded at the declared sizes in `/rig-sheet.html`. The pivots and all four bone lines lie within their painted shapes. I checked idle and movement in four directions, then landed skills 1–4 in the new room.
+
+The existing name label sits high above the smaller head. Guard Break's contact thrust passes above the legacy dummy's bullseye, and the broad Cleave trail washes over the sword's pale edge at impact. For a later motion pass, a slimmer tapered trail with a bright inner edge would retain the blade silhouette.
+
+Rows 1–3 are ready for approval.

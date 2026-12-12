@@ -30,15 +30,15 @@ export type RigPose = {
  * Painted replacements must keep these sizes and pivots (see docs/CODEX_HANDOVER.md).
  */
 export const rigParts = {
-  cape: { w: 52, h: 122, px: 24, py: 8 },
-  'upper-arm': { w: 38, h: 22, px: 10, py: 11, bone: 24 },
-  'fore-arm': { w: 44, h: 22, px: 8, py: 11, bone: 24 },
-  thigh: { w: 44, h: 24, px: 10, py: 12, bone: 30 },
-  shin: { w: 42, h: 22, px: 8, py: 11, bone: 30 },
-  foot: { w: 40, h: 19, px: 12, py: 6 },
-  torso: { w: 56, h: 68, px: 27, py: 62 },
-  head: { w: 64, h: 80, px: 30, py: 74 },
-  sword: { w: 202, h: 48, px: 44, py: 24 },
+  cape: { w: 59, h: 117, px: 33, py: 6 },
+  'upper-arm': { w: 41, h: 37, px: 10, py: 9, bone: 24 },
+  'fore-arm': { w: 36, h: 19, px: 5, py: 10, bone: 24 },
+  thigh: { w: 42, h: 21, px: 6, py: 11, bone: 30 },
+  shin: { w: 41, h: 20, px: 6, py: 10, bone: 30 },
+  foot: { w: 33, h: 23, px: 9, py: 10 },
+  torso: { w: 59, h: 113, px: 29, py: 55 },
+  head: { w: 71, h: 50, px: 49, py: 45 },
+  sword: { w: 216, h: 54, px: 48, py: 29 },
 } as const
 
 export type RigPart = keyof typeof rigParts
