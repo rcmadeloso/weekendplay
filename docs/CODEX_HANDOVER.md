@@ -19,7 +19,7 @@ Redesign every asset in **one style chosen by the user**: clean, vector, Flash-p
 - **Proportions:** heroic and semi-realistic, about 6–7 heads tall, broad shoulders. Armoured characters keep small heads.
 - **Silhouette:** exaggerated. Weapons larger than the body, big pauldrons, spikes, wings or feathers, capes and cloth with jagged shredded hems.
 - **Motifs:** a few repeated per design (for Whitebrand: raven feathers, white light, tattoo glyphs). Detail clusters at the head, shoulders and weapon.
-- **Far-side limbs:** nearly flat dark silhouettes. The code already reuses the arm and leg parts for the far side and darkens them, so paint only the near-side version.
+- **Far-side limbs:** nearly flat dark silhouettes. The code already reuses the arm and leg parts for the far side and darkens them, so generate only the near-side version.
 - **Pose language:** three-quarter view facing right, weight on one leg, weapon held low or out to the side.
 
 ### Ashen Court identity (keep it)
@@ -36,7 +36,7 @@ The code now brings the camera closer, so Whitebrand is about **300 px tall at t
 
 ## How the game uses art (the technical limits)
 
-**Canvas:** the game is 1280×704 logical px. Paint everything at **2×**.
+**Canvas:** the game is 1280×704 logical px. Deliver every image at **2×**.
 
 **Camera and floor** (`src/main.ts`, top of the file):
 - `horizon = 360`, the floor's back edge.
@@ -45,7 +45,7 @@ The code now brings the camera closer, so Whitebrand is about **300 px tall at t
 
 You may change these numbers if your background composition needs it. Update them in `src/main.ts` and say so in the report.
 
-**Whitebrand is a cut-out rig, not frames.** `src/rig.ts` builds him from separate part images and animates them in code: idle, walking in every direction, and four attacks. You paint the parts; the code poses them. Run `npm run dev`, walk around and press 1–4 to see how every part moves.
+**Whitebrand is a cut-out rig, not frames.** `src/rig.ts` builds him from separate part images and animates them in code: idle, walking in every direction, and four attacks. You generate the parts; the code poses them. Run `npm run dev`, walk around and press 1–4 to see how every part moves.
 - **Facing:** every part faces right, seen from the side.
 - **Pivot:** each part has a pivot, the joint it hangs from. Limbs (`upper-arm`, `fore-arm`, `thigh`, `shin`) run along +x from the pivot for their bone length.
 - **Joints:** joints need overlap at both ends so bent limbs show no gaps.
@@ -74,10 +74,29 @@ You may change these numbers if your background composition needs it. Update the
 
 Sword trails are drawn by code in each skill's accent colour (from `src/skills.ts`). If they clash with your style, say how they should look.
 
+## Generate the assets (your job, with your image generation tool)
+
+Claude can't generate images, so **every asset comes from your image generation tool.** Use the style direction above in every prompt, and the files in `docs/reference/original/` as identity references. Then process the outputs with scripts (Python and Pillow are available) into the exact files and canvases listed above: cut them out, make the background transparent, scale, and place each one on its canvas with the joint on the pivot.
+
+Generate related pieces **together in one image** wherever you can. Separate generations drift in design and colour; pieces from one image match.
+
+| # | Generate | How | Then process into |
+| --- | --- | --- | --- |
+| 1 | **Whitebrand model sheet** | One image: the full character, side view facing right, neutral stance, holding the raven greatsword. This is the design every part must match. | `docs/review/round-3-whitebrand-sheet.webp` (reference only) |
+| 2 | **Whitebrand parts sheet** | One image with the model sheet as reference: every part laid out separately on a flat background, unobstructed, with joint ends drawn round so they overlap. The parts are torso with belt, head with neck, upper arm, forearm with fist, thigh, shin, boot, the greatsword (horizontal, pointing right) and the cape (hanging straight). | the 9 files in `public/art/rig/`, each at its `rigParts` size × 2 with the joint on the pivot |
+| 3 | **Courtyard background** | One wide image for the camera above: back wall and sky in the top half, walkable floor in the bottom half, props only at the edges, calm areas behind the HUD panels | `public/art/arena.webp` (2560×1408) |
+| 4 | **Training dummy strip** | One image with 11 poses in a row: 4 idle sway, 3 hit reaction, 4 knock-down | `dummy-idle-0..3`, `dummy-hit-0..2`, `dummy-down-0..3` (384×512, floor at y = 480) |
+| 5 | **Effects strips** | One image per effect, 6 frames in a row: hit burst, stun loop, guard-break loop | `fx-hit-0..5`, `fx-stun-0..5`, `fx-guardbreak-0..5` (512×512) |
+| 6 | **Portraits** | One image with both: Whitebrand and the dummy, head and shoulders | `portrait-player.webp`, `portrait-dummy.webp` (256×256) |
+| 7 | **Icons** | One sheet for the 4 skill icons (Quick Slash, Guard Break, Pommel Strike, Cleave) and one for the menu icons (sound, sound muted, reset, help, inventory, quests, map, settings) | `icon-0..3.webp` (128×128), `menu-*.webp` (64×64) |
+| 8 | **HUD skin** (optional) | Panel frame, hotbar slot and bar textures in the same style | images in `public/art/ui/`, wired in `src/style.css` |
+
+If a generated part sheet can't be cut cleanly (parts overlapping or cropped), generate it again rather than patching by hand.
+
 ## Process
 
-1. **Style frame first, then stop.** Paint the background and Whitebrand's parts, then commit a screenshot of him standing in the courtyard at in-game size to `docs/review/round-3-style-frame.webp`. Push it, and **stop for the user's approval** before painting the rest.
-2. After approval: the dummy, effects, portraits, icons and HUD skin.
+1. **Style frame first, then stop.** Do rows 1–3. Set the new parts in `src/rig.ts` (`rigParts` numbers if you changed proportions), run the game, and commit a screenshot of Whitebrand standing in the courtyard at game size to `docs/review/round-3-style-frame.webp`. Push it, and **stop for the user's approval** before generating anything else.
+2. After approval: rows 4–8.
 3. Run `npm run build` before each commit. Push when done.
 
 ## Don't
